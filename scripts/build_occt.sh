@@ -36,6 +36,7 @@ COMMON=(
   -DUSE_OPENVR=OFF -DUSE_FFMPEG=OFF
   -DBUILD_DOC_Overview=OFF -DBUILD_SAMPLES_QT=OFF
   -DINSTALL_DIR="$PREFIX"
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5
   "-DCMAKE_CXX_FLAGS=-ffunction-sections -fdata-sections -w"
   "-DCMAKE_C_FLAGS=-ffunction-sections -fdata-sections -w"
 )
