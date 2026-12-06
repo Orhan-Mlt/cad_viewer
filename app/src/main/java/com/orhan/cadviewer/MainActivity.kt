@@ -1480,9 +1480,13 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         val name = o.optString("name")
         val key = o.optString("key", "")
         val readable = try { contentResolver.openFileDescriptor(u, "r")?.close(); true } catch (_: Exception) { false }
+        val cached = key.isNotEmpty() && cache.limitMB > 0 && cache.fileFor(key).exists()
+        // kaynak okunabiliyorsa değişip değişmediğine bak; değişmediyse ya da okunamıyorsa önbellekten aç
+        val sameAsCached = cached && (!readable || uriKey(u, name) == key)
+        Log.i(TAG, "son açılan: $name okunabilir=$readable önbellek=$cached aynı=$sameAsCached")
         when {
+            sameAsCached -> startLoad("", name, null, key)
             readable -> openUri(u, name)
-            key.isNotEmpty() && cache.limitMB > 0 && cache.fileFor(key).exists() -> startLoad("", name, null, key)
             else -> {
                 removeRecent(u.toString())
                 buildEmptyView()
