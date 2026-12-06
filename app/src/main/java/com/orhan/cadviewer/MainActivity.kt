@@ -451,17 +451,22 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             toast("Dosya açılamadı: ${e.message}"); return
         }
         addRecent(u, name)
-        // Akış (pipe) veren kaynaklarda dosya iki kez okunamaz: önce geçici kopyaya al
-        val regular = try {
-            android.system.OsConstants.S_ISREG(android.system.Os.fstat(pfd.fileDescriptor).st_mode)
-        } catch (_: Exception) { false }
-        startLoad(if (regular) "/proc/self/fd/${pfd.fd}" else "", name, pfd, uriKey(u, name), copyFirst = !regular)
+        // Başka uygulamaların (WhatsApp, e-posta, Drive...) dosyaları yoldan yeniden açılamaz:
+        // içerik her zaman verilen tanıtıcıdan okunup geçici kopyaya alınır (açıldıktan sonra silinir).
+        if (u.scheme == "file" && u.path != null && File(u.path!!).canRead()) {
+            pfd.close()
+            startLoad(u.path!!, name, null, uriKey(u, name))
+            return
+        }
+        startLoad("", name, pfd, uriKey(u, name), copyFirst = true)
     }
 
     /** Akıştan geçici dosyaya kopyala (iş parçacığında çağrılır) */
     private fun copyToTemp(pfd: ParcelFileDescriptor, name: String): String {
         val ext = name.substringAfterLast('.', "dat").take(5)
         val f = File(cacheDir, "gecici_model.$ext")
+        val size = pfd.statSize
+        if (size > 0 && cache.freeBytes() < size + 200L * 1024 * 1024) throw java.io.IOException("Telefonda yeterli boş alan yok")
         ParcelFileDescriptor.AutoCloseInputStream(pfd).use { inp -> f.outputStream().use { inp.copyTo(it, 1 shl 16) } }
         return f.absolutePath
     }
@@ -514,8 +519,9 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             }
             var path = pathIn
             var tempPath: String? = null
+            var copyError: String? = null
             if (!ok && copyFirst && pfd != null) {
-                path = try { copyToTemp(pfd, name) } catch (e: Exception) { Log.e(TAG, "kopya", e); "" }
+                path = try { copyToTemp(pfd, name) } catch (e: Exception) { Log.e(TAG, "kopya", e); copyError = e.message ?: "kopyalanamadı"; "" }
                 tempPath = path
             }
             if (!ok) ok = try { NativeCore.load(h, path) } catch (e: Throwable) { Log.e(TAG, "yükleme", e); false }
@@ -546,7 +552,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                     Log.e(TAG, "ağaç", e); err = "Model yapısı okunamadı"
                 }
             } else {
-                err = NativeCore.error(h)
+                err = copyError?.let { "Dosya okunamadı: $it" } ?: NativeCore.error(h)
             }
             if (newModel == null) NativeCore.destroy(h)
             ui.post {

@@ -397,6 +397,31 @@ class ViewerTest {
     }
 
     @Test
+    fun t8_icerikBaglantisiylaAcma() {
+        // WhatsApp gibi: dosya content:// bağlantısıyla ACTION_VIEW ile gelir
+        val cr = target.contentResolver
+        val cv = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "whatsapp_test_${System.currentTimeMillis()}.step")
+            put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+        }
+        val uri = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)!!
+        try {
+            cr.openOutputStream(uri)!!.use { o -> inst.context.assets.open("montaj_test.step").use { it.copyTo(o) } }
+            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/octet-stream")
+                .setClass(target, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val act = inst.startActivitySync(intent) as MainActivity
+            waitFor(60_000) { act.isModelReady() }
+            log("content:// ile açıldı: ${act.model?.fileName} ${act.model?.stats}")
+            assertTrue(act.model!!.instances.size > 5)
+            assertTrue("Geçici kopya silinmedi", target.cacheDir.listFiles()!!.none { it.name.startsWith("gecici_model") })
+            shot("50_icerik_baglantisi")
+        } finally {
+            cr.delete(uri, null, null)
+        }
+    }
+
+    @Test
     fun t3_performansBuyukMontaj() {
         // 400 parçalık montaj: yükleme süresi ve döndürme akıcılığı
         val act = launch(asset("buyuk_montaj.step"))
