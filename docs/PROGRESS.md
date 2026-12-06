@@ -26,7 +26,10 @@ Bu dosya, geliştirme oturumları arasında nerede kaldığımızı tutar. Yeni 
 - [x] 2D akıllı sığdırma (%0.5-%99.5 sınırları), sadece geçiş noktalı spline interpolasyonu
 - [x] Görüş alanı elemesi (frustum culling): 400 parçalık montajda yakınlaşınca 81/400 parça çiziliyor
 - [x] Emülatör testleri (7): montaj hareketleri/ağaç/sekme/saydam, ölçüm (köşe, delik çapı, yüzey açısı), performans + eleme, DXF, DWG, büyüteç, önbellek
+- [x] Kesit görünümü ve patlatılmış görünüm (seçim ötelemeyi hesaba katar; ölçüm modunda kapanır)
+- [x] Akış (pipe) veren içerik sağlayıcılarda dosya önce geçici kopyaya alınır
 - Not: emülatör GPU'su yazılımsal (swiftshader); kare hızı ölçümleri gerçek cihazı yansıtmaz
+- Son tam başarılı sürüm: v0.1.17 (7/7 emülatör testi)
 - [x] DXF: çizgi, yay, daire, LWPOLYLINE/POLYLINE (bulge), elips, spline, blok (döndür/ölçek/ayna/dizi), ölçü blokları, TEXT/MTEXT (cp1254 + UTF-8), katmanlar (kapalı katman gizli başlar) — `--expect-dxf` testleri geçiyor
 - [x] DWG: LibreDWG 0.13.3 ile DWG→DXF (yerelde 2000/2007/2018 örnekleri açılıyor); CI'da Android derlemesi `libredwg` işi
 - [ ] Büyük dosya ilk açılış: dönüştürme aşaması tek çekirdekte ~40 sn (renk/şekil düzeltme kapatmak hızlandırmadı). Önbellek ikinci açılışı çözüyor.
@@ -38,6 +41,7 @@ Bu dosya, geliştirme oturumları arasında nerede kaldığımızı tutar. Yeni 
 - DWG: LibreDWG (GPLv3, kişisel kullanım) ile DXF'e dönüştürme.
 
 ## Kullanıcı geri bildirimi bekleyen fikirler
+- Patlatılmış görünümde "Sığdır" patlatılmamış sınırlara göre sığdırıyor
 - Dokunma hassasiyeti (piksel toleransı 14dp), döndürme hızı (0.4°/dp)
 - Kesit yüzeyinin doldurulması (şu an kesitte iç yüzler kırmızımsı görünür)
 - Ölçüm sonuçlarını dışa aktarma (metin/CSV)
