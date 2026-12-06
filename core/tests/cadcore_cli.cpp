@@ -43,9 +43,10 @@ int main(int argc, char** argv) {
     fprintf(stderr, "kullanım: cadcore_cli dosya.step [--tree] [--expect-test]\n");
     return 2;
   }
-  bool showTree = false, expectTest = false, expectDxf = false, cacheTest = false;
+  bool showTree = false, expectTest = false, expectDxf = false, cacheTest = false, propsAll = false;
   for (int i = 2; i < argc; ++i) {
     if (!strcmp(argv[i], "--cache")) cacheTest = true;
+    if (!strcmp(argv[i], "--props")) propsAll = true;
     if (!strcmp(argv[i], "--expect-dxf")) expectDxf = true;
     if (!strcmp(argv[i], "--tree")) showTree = true;
     if (!strcmp(argv[i], "--expect-test")) expectTest = true;
@@ -153,6 +154,10 @@ int main(int argc, char** argv) {
     printf("Parça özellikleri (%.1f ms): %s\n", (now() - tq) * 1000, doc.instancePropsJson(0).c_str());
   }
 
+  if (propsAll) {
+    for (size_t i = 0; i < doc.instances().size() && i < 60; ++i) printf("%s\n", doc.instancePropsJson((int)i).c_str());
+    return 0;
+  }
   if (expectDxf) {
     int fails = 0;
     auto field = [](const std::string& j, const char* key) {

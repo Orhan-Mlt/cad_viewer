@@ -1,6 +1,6 @@
 # CAD Görüntüleyici (Android)
 
-Telefonda **STEP** (parça ve montaj) ve **DXF** dosyalarını açıp inceleyen, ölçü alan kişisel uygulama.
+Telefonda **STEP** (parça ve montaj), **DXF** ve **DWG** dosyalarını açıp inceleyen, ölçü alan kişisel uygulama.
 
 ## Kurulum
 1. Telefondan **[Releases](../../releases/latest)** sayfasını açın.
@@ -10,11 +10,11 @@ Telefonda **STEP** (parça ve montaj) ve **DXF** dosyalarını açıp inceleyen,
 
 ## Dosya açma
 - Uygulamada **📂** düğmesi, ya da
-- WhatsApp, e-posta veya dosya yöneticisinde STEP/DXF dosyasına dokunup **CAD Görüntüleyici**'yi seçin.
+- WhatsApp, e-posta veya dosya yöneticisinde STEP/DXF/DWG dosyasına dokunup **CAD Görüntüleyici**'yi seçin.
 - Son açılan dosyalar başlangıç ekranında listelenir.
 
 ## Ekran kontrolü
-| Hareket | 3D model (STEP) | 2D çizim (DXF) |
+| Hareket | 3D model (STEP) | 2D çizim (DXF/DWG) |
 |---|---|---|
 | Tek parmak sürükle | Döndür (parmağın altındaki noktanın etrafında) | Kaydır |
 | İki parmak sürükle | Kaydır (dönmez) | Kaydır |
@@ -38,13 +38,17 @@ Telefonda **STEP** (parça ve montaj) ve **DXF** dosyalarını açıp inceleyen,
 - **Özellikler:** dış ölçüler (montaj ve parça ekseninde), hacim, alan, ağırlık merkezi, malzemeye göre ağırlık.
 - **Parça listesi (ⓘ → Parça listesi):** hangi parçadan kaç adet olduğunu gösterir.
 - **Ekran görüntüsü (⋮):** ölçü etiketleriyle birlikte galeriye kaydeder ve paylaşır.
+- **DXF / DWG:** katmanlar ağaçta (kapalı katmanlar gizli başlar), yazılar Türkçe karakterlerle, bloklar ve ölçüler. Çizgi, daire, yay seçip uzunluk, çap ve mesafe ölçebilirsiniz.
+- **Önbellek:** uzun süren ilk açılıştan sonra model işlenmiş hâliyle saklanır; aynı dosya ikinci kez çok daha hızlı açılır. Sınır ⋮ → Önbellek'ten ayarlanır (varsayılan 300 MB). Telefonda boş alan 1 GB'ın altına inerse önbellek kendini temizler.
 - **Ayarlar (⋮):** döndürme modu (döner tabla / serbest), yukarı eksen (Y / Z), kenar çizgileri, iki parmakla çevirme, ondalık basamak, mm / inç.
 
 ## Bilinen sınırlamalar
-- DWG henüz desteklenmiyor (DXF olarak kaydedip açabilirsiniz).
-- Çok büyük montajlarda (100+ MB STEP) ilk açılış bir dakikayı geçebilir.
+- Çok büyük montajlarda (100+ MB STEP) ilk açılış bir dakikayı geçebilir; ikinci açılış önbellekten birkaç saniye sürer.
+- SLDPRT/SLDASM desteklenmiyor (STEP olarak dışa aktarın).
+- DWG okuma LibreDWG ile yapılır; çok yeni ya da özel nesneler içeren DWG'lerde eksik çizim olabilir.
 
 ## Teknik
 - Çekirdek: C++ ve [Open CASCADE Technology 7.8.1](https://dev.opencascade.org) (LGPL 2.1)
+- DWG: [LibreDWG 0.13.3](https://www.gnu.org/software/libredwg/) (GPLv3) — kişisel kullanım
 - Arayüz: Kotlin, OpenGL ES 3.0
 - Her değişiklikte GitHub Actions APK'yı derler, Android emülatöründe otomatik testleri çalıştırır ve yeni sürümü yayınlar.
