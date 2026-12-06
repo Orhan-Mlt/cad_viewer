@@ -50,12 +50,13 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     private val worker = Executors.newSingleThreadExecutor()
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var prefs: SharedPreferences
+    private lateinit var cache: CacheStore
     var model: CadModel? = null; private set
     val tabs = ArrayList<ViewerTab>()
     var tabIndex = 0; private set
     @Volatile private var uploaded = false
     private var loading = false
-    private var loadingHandle = 0L
+    @Volatile private var loadingHandle = 0L
     var measureMode = false; private set
     var filter = NativeCore.FILTER_AUTO; private set
     private var currentPick: Pick? = null
@@ -108,6 +109,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         Format.decimals = prefs.getInt("decimals", 3)
         Format.inch = prefs.getBoolean("inch", false)
         NativeCore.setTempDir(cacheDir.absolutePath)
+        cache = CacheStore(this, prefs)
+        worker.execute { cache.trim() }
         buildUi()
         handleIntent(intent)
     }
@@ -386,6 +389,24 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         return u.lastPathSegment ?: "model"
     }
 
+    /** Önbellek anahtarı: dosya adı + boyut + değişiklik zamanı (biliniyorsa) */
+    private fun uriKey(u: Uri, name: String): String? {
+        var size = -1L
+        var mod = -1L
+        try {
+            contentResolver.query(u, null, null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val si = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (si >= 0 && !c.isNull(si)) size = c.getLong(si)
+                    val mi = c.getColumnIndex("last_modified")
+                    if (mi >= 0 && !c.isNull(mi)) mod = c.getLong(mi)
+                }
+            }
+        } catch (_: Exception) {}
+        if (size <= 0) return null
+        return "$name|$size|$mod"
+    }
+
     private fun openUri(u: Uri, knownName: String?) {
         val name = knownName ?: displayName(u)
         val lower = name.lowercase()
@@ -399,17 +420,22 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             toast("Dosya açılamadı: ${e.message}"); return
         }
         addRecent(u, name)
-        startLoad("/proc/self/fd/${pfd.fd}", name, pfd)
+        startLoad("/proc/self/fd/${pfd.fd}", name, pfd, uriKey(u, name))
     }
 
-    fun loadPath(path: String, name: String) = startLoad(path, name, null)
+    fun loadPath(path: String, name: String) {
+        val f = File(path)
+        startLoad(path, name, null, if (f.exists()) "$name|${f.length()}|${f.lastModified()}" else null)
+    }
 
-    private fun startLoad(path: String, name: String, pfd: ParcelFileDescriptor?) {
+    private fun startLoad(path: String, name: String, pfd: ParcelFileDescriptor?, cacheKey: String?) {
         if (loading) { toast("Bir dosya zaten yükleniyor"); pfd?.close(); return }
         loading = true
         uploaded = false
-        val h = NativeCore.create()
+        var h = NativeCore.create()
         loadingHandle = h
+        val cacheFile = cacheKey?.let { cache.fileFor(it) }
+        val fromCache = cacheFile != null && cacheFile.exists() && cache.limitMB > 0
         loadingView.visibility = View.VISIBLE
         emptyView.visibility = View.GONE
         loadingText.text = "Dosya okunuyor…\n$name"
@@ -418,10 +444,10 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         val poll = object : Runnable {
             override fun run() {
                 if (!loading) return
-                val ph = NativeCore.phase(h)
-                val pr = NativeCore.progress(h)
+                val ph = NativeCore.phase(loadingHandle)
+                val pr = NativeCore.progress(loadingHandle)
                 when (ph) {
-                    0 -> { loadingText.text = "Dosya okunuyor…\n$name"; loadingBar.isIndeterminate = true }
+                    0 -> { loadingText.text = (if (fromCache) "Önbellekten açılıyor…\n" else "Dosya okunuyor…\n") + name; loadingBar.isIndeterminate = true }
                     1 -> { loadingText.text = "Model dönüştürülüyor… %${(pr * 100).toInt()}\n$name"; loadingBar.isIndeterminate = false; loadingBar.progress = (pr * 1000).toInt() }
                     2 -> { loadingText.text = "Görüntü hazırlanıyor… %${(pr * 100).toInt()}\n$name"; loadingBar.isIndeterminate = false; loadingBar.progress = (pr * 1000).toInt() }
                 }
@@ -430,7 +456,20 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         }
         ui.post(poll)
         worker.execute {
-            val ok = try { NativeCore.load(h, path) } catch (e: Throwable) { Log.e(TAG, "yükleme", e); false }
+            var ok = false
+            var cached = false
+            if (fromCache) {
+                ok = try { NativeCore.loadCache(h, cacheFile!!.path) } catch (e: Throwable) { false }
+                if (ok) { cached = true; cache.touch(cacheFile!!) }
+                else {
+                    Log.w(TAG, "önbellek okunamadı, normal yükleme")
+                    NativeCore.destroy(h)
+                    h = NativeCore.create()
+                    loadingHandle = h
+                    cacheFile?.delete()
+                }
+            }
+            if (!ok) ok = try { NativeCore.load(h, path) } catch (e: Throwable) { Log.e(TAG, "yükleme", e); false }
             try { pfd?.close() } catch (_: Exception) {}
             var newModel: CadModel? = null
             var err = ""
@@ -442,6 +481,17 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                     if (m.is2D) m.parseTexts(NativeCore.textsJson(h))
                     m.loadMs = System.currentTimeMillis() - t0
                     newModel = m
+                    // Uzun süren ilk açılışlarda önbelleğe kaydet (normaller GPU'ya gitmeden önce)
+                    if (!cached && cacheFile != null && m.loadMs > 2500) {
+                        val est = m.instances.size * 64L + m.parts.sumOf { it.vertexCount * 28L + it.triCount * 16L + it.segCount * 28L } * 2
+                        if (cache.canSave(est)) {
+                            val ts = System.currentTimeMillis()
+                            val saved = NativeCore.saveCache(h, cacheFile.path)
+                            Log.i(TAG, "önbellek kaydı: $saved ${System.currentTimeMillis() - ts} ms ${cacheFile.length() / 1048576} MB")
+                            if (!saved) cacheFile.delete()
+                            cache.trim()
+                        }
+                    }
                 } catch (e: Throwable) {
                     Log.e(TAG, "ağaç", e); err = "Model yapısı okunamadı"
                 }
@@ -1221,7 +1271,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         pm.menu.add(0, 6, 6, if (glView.rollEnabled) "İki parmakla çevirme: Açık ✓" else "İki parmakla çevirme: Kapalı")
         pm.menu.add(0, 7, 7, "Ondalık basamak: ${Format.decimals}")
         pm.menu.add(0, 8, 8, if (Format.inch) "Birim: inç ✓" else "Birim: mm ✓")
-        pm.menu.add(0, 9, 9, "Hakkında")
+        pm.menu.add(0, 10, 10, "Önbellek: ${cache.totalBytes() / 1048576} MB / sınır ${if (cache.limitMB > 0) "${cache.limitMB} MB" else "kapalı"}")
+        pm.menu.add(0, 9, 11, "Hakkında")
         pm.setOnMenuItemClickListener {
             when (it.itemId) {
                 1 -> saveScreenshot()
@@ -1232,6 +1283,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                 6 -> { glView.rollEnabled = !glView.rollEnabled; prefs.edit().putBoolean("roll", glView.rollEnabled).apply() }
                 7 -> { Format.decimals = if (Format.decimals >= 4) 1 else Format.decimals + 1; prefs.edit().putInt("decimals", Format.decimals).apply(); pushState() }
                 8 -> { Format.inch = !Format.inch; prefs.edit().putBoolean("inch", Format.inch).apply(); pushState() }
+                10 -> showCacheDialog()
                 9 -> AlertDialog.Builder(this).setTitle("CAD Görüntüleyici")
                     .setMessage("Sürüm ${packageManager.getPackageInfo(packageName, 0).versionName}\n\nSTEP okuma ve ölçüm: Open CASCADE Technology 7.8.1 (LGPL 2.1).\nKişisel kullanım için geliştirildi.")
                     .setPositiveButton("Tamam", null).show()
@@ -1239,6 +1291,18 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             true
         }
         pm.show()
+    }
+
+    private fun showCacheDialog() {
+        val opts = intArrayOf(0, 100, 300, 600, 1000)
+        val labels = opts.map { if (it == 0) "Kapalı" else "$it MB" }.toTypedArray()
+        val cur = opts.indexOf(cache.limitMB).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Önbellek (şu an ${cache.totalBytes() / 1048576} MB, boş alan ${cache.freeBytes() / 1048576} MB)")
+            .setSingleChoiceItems(labels, cur) { d, which -> cache.limitMB = opts[which]; d.dismiss(); toast("Önbellek sınırı: ${labels[which]}") }
+            .setNeutralButton("Önbelleği temizle") { _, _ -> cache.clear(); toast("Önbellek temizlendi") }
+            .setNegativeButton("Kapat", null)
+            .show()
     }
 
     private fun saveScreenshot() {

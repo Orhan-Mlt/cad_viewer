@@ -66,6 +66,19 @@ JNIEXPORT jboolean JNICALL Java_com_orhan_cadviewer_NativeCore_load(JNIEnv* env,
   return ok;
 }
 
+JNIEXPORT jboolean JNICALL Java_com_orhan_cadviewer_NativeCore_saveCache(JNIEnv* env, jclass, jlong h, jstring path) {
+  const char* p = env->GetStringUTFChars(path, nullptr);
+  bool ok = D(h)->saveCache(p);
+  env->ReleaseStringUTFChars(path, p);
+  return ok;
+}
+JNIEXPORT jboolean JNICALL Java_com_orhan_cadviewer_NativeCore_loadCache(JNIEnv* env, jclass, jlong h, jstring path) {
+  const char* p = env->GetStringUTFChars(path, nullptr);
+  bool ok = D(h)->loadCache(p);
+  env->ReleaseStringUTFChars(path, p);
+  return ok;
+}
+
 JNIEXPORT void JNICALL Java_com_orhan_cadviewer_NativeCore_cancel(JNIEnv*, jclass, jlong h) { D(h)->cancel(); }
 JNIEXPORT jdouble JNICALL Java_com_orhan_cadviewer_NativeCore_progress(JNIEnv*, jclass, jlong h) { return D(h)->progress(); }
 JNIEXPORT jint JNICALL Java_com_orhan_cadviewer_NativeCore_phase(JNIEnv*, jclass, jlong h) { return D(h)->phase(); }

@@ -690,7 +690,7 @@ std::string Document::statsJson() const {
   o << "{\"nodes\":" << nodes_.size() << ",\"instances\":" << instances_.size() << ",\"parts\":" << meshes_.size()
     << ",\"triangles\":" << tris << ",\"vertices\":" << verts << ",\"segments\":" << segs << ",\"tRead\":" << num(timeRead)
     << ",\"tTransfer\":" << num(timeTransfer) << ",\"tMesh\":" << num(timeMesh)
-    << ",\"is2D\":" << (d_->is2D ? "true" : "false") << ",\"texts\":" << d_->texts.size() << "}";
+    << ",\"is2D\":" << (d_->is2D ? "true" : "false") << ",\"fromCache\":" << (fromCache ? "true" : "false") << ",\"texts\":" << d_->texts.size() << "}";
   return o.str();
 }
 

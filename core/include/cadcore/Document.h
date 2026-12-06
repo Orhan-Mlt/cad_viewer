@@ -100,7 +100,12 @@ class Document {
   std::string measureJson(const Entity& a, const Entity& b) const;
   std::string instancePropsJson(int instance) const;
 
+  // Önbellek: işlenmiş modeli ikili dosyaya yaz / oradan oku
+  bool saveCache(const std::string& path) const;
+  bool loadCache(const std::string& path);
+
   double timeRead = 0, timeTransfer = 0, timeMesh = 0;
+  bool fromCache = false;
 
  private:
   bool buildMeshes();

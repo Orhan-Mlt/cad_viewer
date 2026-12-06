@@ -10,7 +10,7 @@ set(OCCT_INCLUDE_DIR "" CACHE PATH "OCCT include")
 set(OCCT_LIB_DIR "" CACHE PATH "OCCT lib")
 option(CADCORE_BUILD_CLI "Linux test aracı" OFF)
 
-add_library(cadcore STATIC src/Document.cpp src/Dxf.cpp)
+add_library(cadcore STATIC src/Document.cpp src/Dxf.cpp src/Cache.cpp)
 if(ANDROID)
   target_compile_options(cadcore PRIVATE -O2 -ffunction-sections -fdata-sections)
 endif()

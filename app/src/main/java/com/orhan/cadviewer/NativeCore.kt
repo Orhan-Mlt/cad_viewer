@@ -27,6 +27,8 @@ object NativeCore {
     @JvmStatic external fun destroy(h: Long)
     @JvmStatic external fun load(h: Long, path: String): Boolean
     @JvmStatic external fun cancel(h: Long)
+    @JvmStatic external fun saveCache(h: Long, path: String): Boolean
+    @JvmStatic external fun loadCache(h: Long, path: String): Boolean
     @JvmStatic external fun progress(h: Long): Double
     @JvmStatic external fun phase(h: Long): Int
     @JvmStatic external fun error(h: Long): String

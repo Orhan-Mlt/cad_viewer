@@ -43,8 +43,9 @@ int main(int argc, char** argv) {
     fprintf(stderr, "kullanım: cadcore_cli dosya.step [--tree] [--expect-test]\n");
     return 2;
   }
-  bool showTree = false, expectTest = false, expectDxf = false;
+  bool showTree = false, expectTest = false, expectDxf = false, cacheTest = false;
   for (int i = 2; i < argc; ++i) {
+    if (!strcmp(argv[i], "--cache")) cacheTest = true;
     if (!strcmp(argv[i], "--expect-dxf")) expectDxf = true;
     if (!strcmp(argv[i], "--tree")) showTree = true;
     if (!strcmp(argv[i], "--expect-test")) expectTest = true;
@@ -60,6 +61,28 @@ int main(int argc, char** argv) {
   printf("Yükleme: %.2fs (okuma %.2f, dönüştürme %.2f, mesh %.2f) peakRSS=%ld MB\n", t1 - t0, doc.timeRead,
          doc.timeTransfer, doc.timeMesh, rssPeakKb() / 1024);
   printf("Stats: %s\n", doc.statsJson().c_str());
+  if (cacheTest) {
+    double c0 = now();
+    bool sv = doc.saveCache("/tmp/cadcore_test.cadc");
+    double c1 = now();
+    FILE* f = fopen("/tmp/cadcore_test.cadc", "rb");
+    long sz = 0;
+    if (f) { fseek(f, 0, SEEK_END); sz = ftell(f); fclose(f); }
+    printf("Önbellek yaz: %s %.2fs %.1f MB\n", sv ? "tamam" : "HATA", c1 - c0, sz / 1048576.0);
+    cad::Document d2;
+    double c2 = now();
+    bool lc = d2.loadCache("/tmp/cadcore_test.cadc");
+    double c3 = now();
+    printf("Önbellekten oku: %s %.2fs peakRSS=%ld MB\n", lc ? "tamam" : "HATA", c3 - c2, rssPeakKb() / 1024);
+    printf("Stats2: %s\n", d2.statsJson().c_str());
+    std::string a = doc.treeJson(), b = d2.treeJson();
+    printf("Ağaç aynı: %s\n", a == b ? "EVET" : "HAYIR");
+    if (!d2.instances().empty()) {
+      std::string p1 = doc.instancePropsJson(0), p2 = d2.instancePropsJson(0);
+      printf("Özellik aynı: %s\n", p1 == p2 ? "EVET" : "HAYIR");
+    }
+    if (!lc || a != b) return 3;
+  }
   std::string tj = doc.treeJson();
   printf("treeJson boyutu: %zu bayt\n", tj.size());
   int colored = 0;
