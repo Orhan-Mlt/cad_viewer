@@ -66,11 +66,18 @@ class ViewerTest {
         throw AssertionError("Zaman aşımı")
     }
 
+    private fun shell(cmd: String) {
+        val pfd = inst.uiAutomation.executeShellCommand(cmd)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+    }
+
     private fun shot(name: String): Bitmap {
         inst.waitForIdleSync()
         SystemClock.sleep(500)
         val bmp = inst.uiAutomation.takeScreenshot()
-        FileOutputStream(File(outDir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        // Android 11+ uygulama klasörüne adb erişemez: ekran görüntüsünü kabuk ile ortak klasöre al
+        shell("mkdir -p /sdcard/Download/cadtest")
+        shell("screencap -p /sdcard/Download/cadtest/$name.png")
         log("ekran görüntüsü: $name")
         return bmp
     }
@@ -273,8 +280,8 @@ class ViewerTest {
         assertEquals(10.0, ij.getDouble("diameter"), 1e-6)
         shot("12_olcum_delik_capi")
 
-        // izometrik görünümde yüzey-yüzey
-        inst.runOnMainSync { act.setView("iso"); act.setFilter(NativeCore.FILTER_FACE) }
+        // izometrik görünümde yüzey-yüzey (önceki bekleyen seçimi temizle)
+        inst.runOnMainSync { act.setMeasureMode(true); act.setView("iso"); act.setFilter(NativeCore.FILTER_FACE) }
         SystemClock.sleep(300)
         var top: FloatArray? = null; var side: FloatArray? = null
         inst.runOnMainSync {

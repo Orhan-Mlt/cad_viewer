@@ -157,10 +157,10 @@ jobs:
             adb shell am instrument -w -r com.orhan.cadviewer.test/androidx.test.runner.AndroidJUnitRunner > test-output.txt 2>&1 || true
             cat test-output.txt | tail -60
             mkdir -p ekran
-            adb pull /sdcard/Android/data/com.orhan.cadviewer/files/screens ekran/ || true
+            adb pull /sdcard/Download/cadtest/. ekran/ || true
             adb logcat -d -s CadViewer CadCore CadRenderer ViewerTest AndroidRuntime TestRunner > ekran/logcat.txt || true
             cp test-output.txt ekran/ || true
-            echo "===== RAPOR ====="; cat ekran/rapor.txt || true
+            echo "===== RAPOR ====="; grep "ViewerTest" ekran/logcat.txt | tail -60 || true
             echo "===== LOGCAT ====="; tail -150 ekran/logcat.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
