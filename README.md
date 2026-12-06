@@ -31,10 +31,11 @@ Telefonda **STEP** (parça ve montaj), **DXF** ve **DWG** dosyalarını açıp i
   - Tek seçim: çap, yarıçap, kenar uzunluğu, yay açısı, yüzey alanı, nokta koordinatı
   - İki seçim: en kısa mesafe ve **ΔX / ΔY / ΔZ**, paralel yüzeyler arası dik mesafe, açı, merkezler arası mesafe
   - Filtre: Otomatik / Nokta / Kenar / Yüzey. Nokta filtresi daire merkezlerini de yakalar.
+  - **Hassas seçim (büyüteç):** parmağınızı basılı tutun; köşede 3 kat büyütülmüş görüntü ve artı çıkar. Artıyı noktaya getirip bırakın.
   - 📌 ile tek ölçüyü ekrana sabitleyebilir, 📋 ile listeyi görebilirsiniz.
   - Ölçüler gerçek CAD geometrisinden hesaplanır, ekran mesh'inden tahmin edilmez.
 - **Kesit (✂):** X/Y/Z düzlemiyle kesip içini görün, kaydırıcıyla konumu değiştirin.
-- **Görünüm (◧):** Ön, arka, üst, alt, sağ, sol, izometrik ve ortografik izdüşüm.
+- **Görünüm (◧):** Ön, arka, üst, alt, sağ, sol, izometrik, ortografik izdüşüm ve **patlatılmış görünüm** (kaydırıcıyla parçaları dışarı açın).
 - **Özellikler:** dış ölçüler (montaj ve parça ekseninde), hacim, alan, ağırlık merkezi, malzemeye göre ağırlık.
 - **Parça listesi (ⓘ → Parça listesi):** hangi parçadan kaç adet olduğunu gösterir.
 - **Ekran görüntüsü (⋮):** ölçü etiketleriyle birlikte galeriye kaydeder ve paylaşır.
