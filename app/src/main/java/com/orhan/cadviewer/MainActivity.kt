@@ -429,7 +429,19 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             toast("Dosya açılamadı: ${e.message}"); return
         }
         addRecent(u, name)
-        startLoad("/proc/self/fd/${pfd.fd}", name, pfd, uriKey(u, name))
+        // Akış (pipe) veren kaynaklarda dosya iki kez okunamaz: önce geçici kopyaya al
+        val regular = try {
+            android.system.OsConstants.S_ISREG(android.system.Os.fstat(pfd.fileDescriptor).st_mode)
+        } catch (_: Exception) { false }
+        startLoad(if (regular) "/proc/self/fd/${pfd.fd}" else "", name, pfd, uriKey(u, name), copyFirst = !regular)
+    }
+
+    /** Akıştan geçici dosyaya kopyala (iş parçacığında çağrılır) */
+    private fun copyToTemp(pfd: ParcelFileDescriptor, name: String): String {
+        val ext = name.substringAfterLast('.', "dat").take(5)
+        val f = File(cacheDir, "gecici_model.$ext")
+        ParcelFileDescriptor.AutoCloseInputStream(pfd).use { inp -> f.outputStream().use { inp.copyTo(it, 1 shl 16) } }
+        return f.absolutePath
     }
 
     fun loadPath(path: String, name: String) {
@@ -437,7 +449,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         startLoad(path, name, null, if (f.exists()) "$name|${f.length()}|${f.lastModified()}" else null)
     }
 
-    private fun startLoad(path: String, name: String, pfd: ParcelFileDescriptor?, cacheKey: String?) {
+    private fun startLoad(pathIn: String, name: String, pfd: ParcelFileDescriptor?, cacheKey: String?, copyFirst: Boolean = false) {
         if (loading) { toast("Bir dosya zaten yükleniyor"); pfd?.close(); return }
         loading = true
         uploaded = false
@@ -478,7 +490,14 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                     cacheFile?.delete()
                 }
             }
+            var path = pathIn
+            var tempPath: String? = null
+            if (!ok && copyFirst && pfd != null) {
+                path = try { copyToTemp(pfd, name) } catch (e: Exception) { Log.e(TAG, "kopya", e); "" }
+                tempPath = path
+            }
             if (!ok) ok = try { NativeCore.load(h, path) } catch (e: Throwable) { Log.e(TAG, "yükleme", e); false }
+            tempPath?.let { File(it).delete() }
             try { pfd?.close() } catch (_: Exception) {}
             var newModel: CadModel? = null
             var err = ""
@@ -1384,6 +1403,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     fun testProject(p: DoubleArray): FloatArray? = currentTab()?.camera?.project(p, glView.width, glView.height)
     fun testCamera(): Camera? = currentTab()?.camera?.copy()
     fun testTap(x: Float, y: Float) = onTap(x, y)
+    fun testClip() = toggleClip()
     fun testZoom(f: Double) {
         currentTab()?.camera?.zoomAt(f, glView.width / 2f, glView.height / 2f, glView.width, glView.height)
         pushState()

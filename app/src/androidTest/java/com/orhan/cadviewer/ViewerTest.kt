@@ -236,7 +236,11 @@ class ViewerTest {
         shot("08_saydam_mod")
         inst.runOnMainSync { act.setGhost(false) }
 
-        // 7) görünümler
+        // 7) kesit
+        inst.runOnMainSync { act.testClip() }
+        shot("085_kesit")
+        inst.runOnMainSync { act.testClip() }
+        // 8) görünümler
         inst.runOnMainSync { act.setView("top") }
         shot("09_ust_gorunum")
         inst.runOnMainSync { act.setView("iso") }
