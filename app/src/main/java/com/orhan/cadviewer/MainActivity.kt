@@ -366,7 +366,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                 emptyView.addView(TextView(this).apply {
                     text = "• " + o.optString("name"); setTextColor(Color.WHITE); textSize = 15f
                     setPadding(px(8f), px(8f), px(8f), px(8f))
-                    setOnClickListener { openUri(Uri.parse(o.optString("uri")), o.optString("name")) }
+                    setOnClickListener { openRecent(o) }
                 })
             }
         }
@@ -450,15 +450,20 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         } catch (e: Exception) {
             toast("Dosya açılamadı: ${e.message}"); return
         }
-        addRecent(u, name)
+        val key = uriKey(u, name)
+        // Kalıcı izin yoksa (WhatsApp, e-posta...) dosya sonra tekrar okunamaz: önbelleğe her zaman kaydet
+        val persistent = try {
+            contentResolver.persistedUriPermissions.any { it.uri == u && it.isReadPermission }
+        } catch (_: Exception) { false }
+        addRecent(u, name, key)
         // Başka uygulamaların (WhatsApp, e-posta, Drive...) dosyaları yoldan yeniden açılamaz:
         // içerik her zaman verilen tanıtıcıdan okunup geçici kopyaya alınır (açıldıktan sonra silinir).
         if (u.scheme == "file" && u.path != null && File(u.path!!).canRead()) {
             pfd.close()
-            startLoad(u.path!!, name, null, uriKey(u, name))
+            startLoad(u.path!!, name, null, key)
             return
         }
-        startLoad("", name, pfd, uriKey(u, name), copyFirst = true)
+        startLoad("", name, pfd, key, copyFirst = true, forceCache = !persistent)
     }
 
     /** Akıştan geçici dosyaya kopyala (iş parçacığında çağrılır) */
@@ -476,7 +481,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         startLoad(path, name, null, if (f.exists()) "$name|${f.length()}|${f.lastModified()}" else null)
     }
 
-    private fun startLoad(pathIn: String, name: String, pfd: ParcelFileDescriptor?, cacheKey: String?, copyFirst: Boolean = false) {
+    private fun startLoad(pathIn: String, name: String, pfd: ParcelFileDescriptor?, cacheKey: String?, copyFirst: Boolean = false, forceCache: Boolean = false) {
         if (loading) { toast("Bir dosya zaten yükleniyor"); pfd?.close(); return }
         loading = true
         uploaded = false
@@ -538,7 +543,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                     m.loadMs = System.currentTimeMillis() - t0
                     newModel = m
                     // Uzun süren ilk açılışlarda önbelleğe kaydet (normaller GPU'ya gitmeden önce)
-                    if (!cached && cacheFile != null && m.loadMs > cacheMinMs) {
+                    if (!cached && cacheFile != null && (m.loadMs > cacheMinMs || forceCache)) {
                         val est = m.instances.size * 64L + m.parts.sumOf { it.vertexCount * 28L + it.triCount * 16L + it.segCount * 28L } * 2
                         if (cache.canSave(est)) {
                             val ts = System.currentTimeMillis()
@@ -1469,10 +1474,38 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
 
     private fun recentList(): JSONArray = try { JSONArray(prefs.getString("recent", "[]")) } catch (_: Exception) { JSONArray() }
 
-    private fun addRecent(u: Uri, name: String) {
+    /** Son açılan dosyayı aç: izin geçerliyse kaynaktan, değilse önbellekten */
+    private fun openRecent(o: JSONObject) {
+        val u = Uri.parse(o.optString("uri"))
+        val name = o.optString("name")
+        val key = o.optString("key", "")
+        val readable = try { contentResolver.openFileDescriptor(u, "r")?.close(); true } catch (_: Exception) { false }
+        when {
+            readable -> openUri(u, name)
+            key.isNotEmpty() && cache.limitMB > 0 && cache.fileFor(key).exists() -> startLoad("", name, null, key)
+            else -> {
+                removeRecent(u.toString())
+                buildEmptyView()
+                AlertDialog.Builder(this).setTitle("Dosya artık okunamıyor")
+                    .setMessage("\"$name\" WhatsApp gibi bir uygulamadan geçici izinle açılmıştı ve bu izin sona erdi.\n\nDosyayı tekrar WhatsApp'tan açabilir ya da 📂 Dosya Aç ile telefon klasöründen seçebilirsiniz (bu şekilde seçilen dosyalar \"Son açılanlar\"dan her zaman açılır).")
+                    .setPositiveButton("Tamam", null).show()
+            }
+        }
+    }
+
+    fun testOpenRecent(i: Int) { val r = recentList(); if (i < r.length()) openRecent(r.getJSONObject(i)) }
+
+    private fun removeRecent(uri: String) {
         val old = recentList()
         val arr = JSONArray()
-        arr.put(JSONObject().put("uri", u.toString()).put("name", name))
+        for (i in 0 until old.length()) if (old.getJSONObject(i).optString("uri") != uri) arr.put(old.getJSONObject(i))
+        prefs.edit().putString("recent", arr.toString()).apply()
+    }
+
+    private fun addRecent(u: Uri, name: String, key: String?) {
+        val old = recentList()
+        val arr = JSONArray()
+        arr.put(JSONObject().put("uri", u.toString()).put("name", name).put("key", key ?: ""))
         for (i in 0 until old.length()) {
             val o = old.getJSONObject(i)
             if (o.optString("uri") != u.toString() && arr.length() < 10) arr.put(o)

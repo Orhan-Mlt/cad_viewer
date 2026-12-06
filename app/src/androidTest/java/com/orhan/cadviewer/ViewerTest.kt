@@ -446,8 +446,15 @@ class ViewerTest {
             assertTrue(act.model!!.instances.size > 5)
             assertTrue("Geçici kopya silinmedi", target.cacheDir.listFiles()!!.none { it.name.startsWith("gecici_model") })
             shot("50_icerik_baglantisi")
-        } finally {
+            // kaynak artık okunamaz (WhatsApp izni bitmiş gibi): son açılanlardan önbellekle açılmalı
             cr.delete(uri, null, null)
+            SystemClock.sleep(300)
+            inst.runOnMainSync { act.testOpenRecent(0) }
+            SystemClock.sleep(500)
+            waitFor(30_000) { act.isModelReady() && act.model!!.stats.optBoolean("fromCache") }
+            log("son açılanlardan önbellekle açıldı: ${act.model?.stats}")
+        } finally {
+            try { cr.delete(uri, null, null) } catch (_: Exception) {}
         }
     }
 
