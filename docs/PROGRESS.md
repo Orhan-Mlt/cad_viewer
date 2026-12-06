@@ -18,10 +18,11 @@ Bu dosya, geliştirme oturumları arasında nerede kaldığımızı tutar. Yeni 
 ## Durum
 - [x] Çekirdek: yükleme, ağaç, renk, mesh, seçim (köşe/kenar/merkez/yüz), ölçüm, parça özellikleri — Linux testleri geçiyor
 - [x] Kullanıcı dosyaları çekirdekte açılıyor (EndoSave 0.3 sn, full_assembly 1 sn, triple 62 sn / 1.4 GB tepe bellek - bulutta 2 çekirdek)
-- [ ] CI: OCCT Android derlemesi
+- [x] CI: OCCT Android derlemesi (arm64-v8a + x86_64, önbellekli; NDK 30)
 - [ ] CI: APK + emülatör testleri yeşil
-- [ ] Büyük dosya performansı (dönüştürme aşaması tek çekirdekte 40 sn)
-- [ ] DXF / DWG (sonraki aşama)
+- [x] DXF: çizgi, yay, daire, LWPOLYLINE/POLYLINE (bulge), elips, spline, blok (döndür/ölçek/ayna/dizi), ölçü blokları, TEXT/MTEXT (cp1254 + UTF-8), katmanlar (kapalı katman gizli başlar) — `--expect-dxf` testleri geçiyor
+- [x] DWG: LibreDWG 0.13.3 ile DWG→DXF (yerelde 2000/2007/2018 örnekleri açılıyor); CI'da Android derlemesi `libredwg` işi
+- [ ] Büyük dosya performansı: dönüştürme aşaması tek çekirdekte ~40 sn (renk/şekil düzeltme kapatmak hızlandırmadı). Plan: ikinci açılış için önbellek (BRep ikili + mesh).
 
 ## Bilinen konular / sonraki adımlar
 - Büyük montajda STEP dönüştürme süresi: renk okuma maliyetini ölç, gerekirse iyileştir.
