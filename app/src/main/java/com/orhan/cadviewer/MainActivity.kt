@@ -1237,6 +1237,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             append("Ağaç düğümü: ${s.optInt("nodes")}\nParça örneği: ${s.optInt("instances")}\nBenzersiz parça: ${s.optInt("parts")}\n")
             append("Üçgen: ${s.optLong("triangles")}\n\n")
             if (b != null) append("Montaj dış ölçüleri:\n  X ${Format.len(b.second[0] - b.first[0])}\n  Y ${Format.len(b.second[1] - b.first[1])}\n  Z ${Format.len(b.second[2] - b.first[2])}\n\n")
+            if (s.optBoolean("fromCache")) append("Önbellekten açıldı ⚡\n")
+            append("Bellek (yerel): ${android.os.Debug.getNativeHeapAllocatedSize() / 1048576} MB\n")
             append("Yükleme süresi: ${Format.plain(m.loadMs / 1000.0, 1)} sn\n")
             append("  okuma ${Format.plain(s.optDouble("tRead"), 1)} sn, dönüştürme ${Format.plain(s.optDouble("tTransfer"), 1)} sn, görüntü ${Format.plain(s.optDouble("tMesh"), 1)} sn")
         }

@@ -159,8 +159,7 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
             }
             glBindBuffer(GL_ARRAY_BUFFER, 0)
             parts.add(PartGL(va[0], idxCount, bufs, va[1], edgeCount))
-            // Normal ve renk kopyaları artık sadece GPU'da
-            NativeCore.releaseRenderData(h, i)
+            // Not: normal/renk kopyaları bellekte tutulur; OpenGL bağlamı kaybolursa yeniden yükleme için gerekir
         }
         model = pm
         framesSinceUpload = 0
