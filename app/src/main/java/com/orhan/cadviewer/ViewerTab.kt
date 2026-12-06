@@ -10,6 +10,11 @@ class Pick(val arr: DoubleArray, val geom: FloatArray, val info: JSONObject) {
 }
 
 /** Tamamlanmış bir ölçüm (ekranda etiketiyle gösterilir) */
+/** Bir ölçü çizgisi: uç noktaları (a ve b tarafı) ve uzunluğu */
+class MPair(val key: String, val symbol: String, val name: String, val a: DoubleArray, val b: DoubleArray, val dist: Double) {
+    fun delta(axis: Int) = kotlin.math.abs(b[axis] - a[axis])
+}
+
 class Measurement(
     val a: Pick,
     val b: Pick?,
@@ -19,7 +24,12 @@ class Measurement(
     val p1: DoubleArray?,
     val p2: DoubleArray?,
     val label: String,
-)
+    val pairs: List<MPair> = emptyList(),
+) {
+    var active = 0       // gösterilen ölçü çizgisi (pairs içinden)
+    var leg = -1         // -1: tam ölçü, 0/1/2: ΔX/ΔY/ΔZ bileşeni vurgulu
+    val pair: MPair? get() = pairs.getOrNull(active)
+}
 
 /** Bir sekmenin durumu: hangi parçalar görünüyor, kamera, ölçümler... */
 class ViewerTab(val model: CadModel, val rootNode: Int, var title: String) {
@@ -31,6 +41,7 @@ class ViewerTab(val model: CadModel, val rootNode: Int, var title: String) {
     var selectedInstance = -1
     val measurements = ArrayList<Measurement>()
     var pending: Pick? = null               // ölçüm için seçilen ilk geometri
+    var selectedMeasure = -1                // kartı açık olan ölçü
     var clipOn = false
     var clipAxis = 2
     var clipFlip = false

@@ -121,13 +121,39 @@ object Format {
     }
 
     /** İki geometri arası ölçüm */
+    /** Ölçü çizgisi seçenekleri: dik, merkezler, eksenler, en kısa (öncelik sırasıyla) */
+    fun pairs(j: JSONObject): List<MPair> {
+        val out = ArrayList<MPair>()
+        fun two(key: String): Pair<DoubleArray, DoubleArray>? {
+            val a = j.optJSONArray(key) ?: return null
+            val p = arr(a.optJSONArray(0)) ?: return null
+            val q = arr(a.optJSONArray(1)) ?: return null
+            return Pair(p, q)
+        }
+        if (j.has("perp")) two("perpPts")?.let { out.add(MPair("perp", "⊥", "Dik", it.first, it.second, j.getDouble("perp"))) }
+        if (j.has("centerDist")) {
+            val c1 = arr(j.optJSONArray("c1")); val c2 = arr(j.optJSONArray("c2"))
+            if (c1 != null && c2 != null) out.add(MPair("center", "⊙", "Merkezler", c1, c2, j.getDouble("centerDist")))
+        } else if (j.has("axisDist")) {
+            two("axisPts")?.let { out.add(MPair("axis", "⫽", "Eksenler", it.first, it.second, j.getDouble("axisDist"))) }
+        }
+        val min = j.optDouble("min", -1.0)
+        val p1 = arr(j.optJSONArray("p1")); val p2 = arr(j.optJSONArray("p2"))
+        if (min >= 0 && p1 != null && p2 != null) out.add(MPair("min", "↔", "En kısa", p1, p2, min))
+        return out
+    }
+
+    /** Ölçü etiketi (ekranda) */
+    fun pairLabel(m: MPair, leg: Int): String =
+        if (leg in 0..2) "Δ${"XYZ"[leg]} ${len(m.delta(leg))}" else "${m.symbol} ${len(m.dist)}"
+
     fun measure(j: JSONObject): Triple<List<String>, String, Pair<DoubleArray?, DoubleArray?>> {
         val lines = ArrayList<String>()
         val min = j.optDouble("min", -1.0)
         var label = if (min >= 0) len(min) else "-"
         var p1 = arr(j.optJSONArray("p1")); var p2 = arr(j.optJSONArray("p2"))
         if (j.has("perp")) {
-            lines.add("Dik mesafe (paralel): ${len(j.getDouble("perp"))}")
+            lines.add("Dik mesafe: ${len(j.getDouble("perp"))}")
             label = "⊥ " + len(j.getDouble("perp"))
         }
         if (j.has("centerDist")) {

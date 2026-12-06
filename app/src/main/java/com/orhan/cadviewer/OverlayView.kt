@@ -61,7 +61,10 @@ class OverlayView(context: Context) : View(context) {
                 }
             }
         }
+        labelRects.clear()
         for ((i, m) in tab.measurements.withIndex()) {
+            val pr = m.pair
+            if (pr != null) { drawPair(canvas, tab, i, m, pr, w, h); continue }
             val a = m.p1?.let { cam.project(it, w, h) }
             val b = m.p2?.let { cam.project(it, w, h) }
             var lx: Float; var ly: Float
@@ -74,7 +77,7 @@ class OverlayView(context: Context) : View(context) {
                 canvas.drawCircle(a[0], a[1], 4.5f * d, dot)
                 lx = a[0]; ly = a[1] - 14 * d
             } else continue
-            label(canvas, "${i + 1}: ${m.label}", lx, ly)
+            labelRects.add(Pair(i, label(canvas, "${i + 1}: ${m.label}", lx, ly)))
         }
         drawAxes(canvas, cam)
         val lp = loupeProvider?.invoke()
@@ -116,13 +119,70 @@ class OverlayView(context: Context) : View(context) {
         }
     }
 
-    private fun label(c: Canvas, s: String, x: Float, y: Float) {
+    private fun label(c: Canvas, s: String, x: Float, y: Float, stroke: Paint = boxStroke): RectF {
         val tw = text.measureText(s)
         val pad = 5 * d
         val r = RectF(x - tw / 2 - pad, y - text.textSize - pad, x + tw / 2 + pad, y + pad * 0.6f)
         c.drawRoundRect(r, 6 * d, 6 * d, box)
-        c.drawRoundRect(r, 6 * d, 6 * d, boxStroke)
+        c.drawRoundRect(r, 6 * d, 6 * d, stroke)
         c.drawText(s, x - tw / 2, y - 2 * d, text)
+        return r
+    }
+
+    private val labelRects = ArrayList<Pair<Int, RectF>>()
+
+    /** Dokunulan ölçü etiketinin sırası (yoksa -1). Biraz pay bırakılır. */
+    fun labelAt(x: Float, y: Float): Int {
+        val pad = 8 * d
+        for ((i, r) in labelRects.asReversed()) if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return i
+        return -1
+    }
+
+    private val axisCol = intArrayOf(Color.rgb(240, 80, 80), Color.rgb(90, 210, 90), Color.rgb(90, 150, 255))
+    private val legPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 8f), 0f)
+    }
+    private val legSel = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val legLabel = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f }
+
+    /** Ölçü çizgisi; seçiliyse ΔX/ΔY/ΔZ bileşenlerini eksen renkleriyle basamak şeklinde çizer */
+    private fun drawPair(c: Canvas, tab: ViewerTab, i: Int, m: Measurement, pr: MPair, w: Int, h: Int) {
+        val cam = tab.camera
+        val selected = tab.selectedMeasure == i
+        // basamak noktaları: a -> X -> Y -> Z (= b)
+        val q0 = pr.a
+        val q1 = doubleArrayOf(pr.b[0], pr.a[1], pr.a[2])
+        val q2 = doubleArrayOf(pr.b[0], pr.b[1], pr.a[2])
+        val q3 = pr.b
+        val pts = listOf(q0, q1, q2, q3).map { cam.project(it, w, h) }
+        if (pts.any { it == null }) return
+        val s0 = pts[0]!!; val s3 = pts[3]!!
+        if (selected) {
+            legPaint.strokeWidth = 2.2f * d
+            legSel.strokeWidth = 4f * d
+            for (k in 0..2) {
+                if (pr.delta(k) < 1e-9) continue
+                val p = pts[k]!!; val q = pts[k + 1]!!
+                if (m.leg == k) { legSel.color = axisCol[k]; c.drawLine(p[0], p[1], q[0], q[1], legSel) }
+                else { legPaint.color = axisCol[k]; c.drawLine(p[0], p[1], q[0], q[1], legPaint) }
+            }
+        }
+        val mainAlpha = if (selected && m.leg >= 0) 110 else 255
+        line.alpha = mainAlpha; dot.alpha = mainAlpha
+        c.drawLine(s0[0], s0[1], s3[0], s3[1], line)
+        c.drawCircle(s0[0], s0[1], 4.5f * d, dot)
+        c.drawCircle(s3[0], s3[1], 4.5f * d, dot)
+        line.alpha = 255; dot.alpha = 255
+        var lx = (s0[0] + s3[0]) / 2; var ly = (s0[1] + s3[1]) / 2
+        var stroke = boxStroke
+        if (selected && m.leg in 0..2) {
+            val p = pts[m.leg]!!; val q = pts[m.leg + 1]!!
+            lx = (p[0] + q[0]) / 2; ly = (p[1] + q[1]) / 2
+            legLabel.color = axisCol[m.leg]
+            stroke = legLabel
+        }
+        labelRects.add(Pair(i, label(c, "${i + 1}: ${Format.pairLabel(pr, if (selected) m.leg else -1)}", lx, ly, stroke)))
     }
 
     private fun drawAxes(c: Canvas, cam: Camera) {

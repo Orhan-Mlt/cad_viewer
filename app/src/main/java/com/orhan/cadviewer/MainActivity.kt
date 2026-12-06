@@ -760,6 +760,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     override fun onTap(x: Float, y: Float) {
         val t = currentTab() ?: return
         val m = model ?: return
+        val hit = overlay.labelAt(x, y)
+        if (hit >= 0 && hit < t.measurements.size) { showMeasureCard(t, hit); return }
         val f = if (measureMode) filter else if (m.is2D) NativeCore.FILTER_AUTO else NativeCore.FILTER_FACE
         val ray = t.camera.ray(x, y, glView.width, glView.height)
         val params = pickParams(t, f)
@@ -849,15 +851,54 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                     val ta = Format.info(pend.info).first
                     val tb = Format.info(p.info).first
                     val title = "$ta ↔ $tb"
-                    t.measurements.add(Measurement(pend, p, res, title, lines, pts.first, pts.second, label))
+                    t.measurements.add(Measurement(pend, p, res, title, lines, pts.first, pts.second, label, Format.pairs(res)))
                     t.pending = null
-                    showInfo("Ölçüm ${t.measurements.size}: $title", lines.joinToString("\n"), emptyList())
+                    currentPick = null
+                    showMeasureCard(t, t.measurements.size - 1)
                     pushState()
                 }
             }
         }
         pushState()
     }
+
+    /** Ölçü kartı: hangi çizginin gösterileceği, ΔX/ΔY/ΔZ bileşenleri, silme */
+    private fun showMeasureCard(t: ViewerTab, idx: Int) {
+        val m = t.measurements.getOrNull(idx) ?: return
+        t.selectedMeasure = idx
+        val actions = ArrayList<Pair<String, () -> Unit>>()
+        val body = StringBuilder()
+        val pr = m.pair
+        if (pr != null) {
+            body.append("${pr.name}: ${Format.len(pr.dist)}\n")
+            body.append("ΔX ${Format.num(pr.delta(0))}   ΔY ${Format.num(pr.delta(1))}   ΔZ ${Format.num(pr.delta(2))}\n")
+            val others = m.lines.filter { !it.startsWith("  Δ") }
+            if (others.isNotEmpty()) body.append("\n").append(others.joinToString("\n"))
+            for ((k, axis) in listOf("X", "Y", "Z").withIndex()) {
+                val sel = m.leg == k
+                actions.add("${if (sel) "● " else ""}Δ$axis ${Format.num(pr.delta(k))}" to {
+                    m.leg = if (m.leg == k) -1 else k
+                    showMeasureCard(t, idx); pushState()
+                })
+            }
+            if (m.pairs.size > 1) for ((k, q) in m.pairs.withIndex()) {
+                if (k == m.active) continue
+                actions.add("${q.symbol} ${q.name}" to { m.active = k; m.leg = -1; showMeasureCard(t, idx); pushState() })
+            }
+        } else {
+            body.append(m.lines.joinToString("\n"))
+        }
+        actions.add("🗑 Sil" to {
+            t.measurements.removeAt(idx)
+            t.selectedMeasure = -1
+            infoCard.visibility = View.GONE
+            pushState()
+        })
+        showInfo("Ölçüm ${idx + 1}: ${m.title}", body.toString().trimEnd(), actions)
+        pushState()
+    }
+
+    fun testMeasureCard(i: Int) = currentTab()?.let { showMeasureCard(it, i) }
 
     private fun labelPoint(p: Pick): DoubleArray {
         val c = p.info.optJSONArray("center") ?: p.info.optJSONArray("point")
@@ -967,6 +1008,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
 
     private fun clearSelection() {
         val t = currentTab()
+        t?.selectedMeasure = -1
         t?.selectedInstance = -1
         t?.pending = null
         currentPick = null

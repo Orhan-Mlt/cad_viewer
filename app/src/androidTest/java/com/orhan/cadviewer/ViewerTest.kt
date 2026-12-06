@@ -303,6 +303,36 @@ class ViewerTest {
         log("yüzey-yüzey: $fj")
         assertEquals(90.0, fj.getDouble("angle"), 1e-6)
         shot("13_olcum_yuzey_aci")
+
+        // delik yüzeyi (silindir) - yan yüz: dik mesafe 20 mm, X yönünde; ΔX bileşeni vurgulu
+        inst.runOnMainSync { act.setMeasureMode(true); act.setFilter(NativeCore.FILTER_FACE) }
+        var hw: FloatArray? = null; var sd: FloatArray? = null
+        inst.runOnMainSync {
+            hw = act.testProject(doubleArrayOf(-3.5355, -3.5355, 8.0))
+            sd = act.testProject(doubleArrayOf(20.0, 5.0, 0.0))
+        }
+        val before2 = act.lastMeasureJson
+        tap(act, hw!![0], hw!![1])
+        tap(act, sd!![0], sd!![1])
+        waitFor(5000) { act.lastMeasureJson != before2 }
+        val pj = JSONObject(act.lastMeasureJson!!)
+        log("silindir-düzlem: $pj")
+        assertEquals(20.0, pj.getDouble("perp"), 1e-6)
+        var mm: Measurement? = null
+        inst.runOnMainSync {
+            val t = act.currentTab()!!
+            mm = t.measurements.last()
+            mm!!.leg = 0
+            act.testMeasureCard(t.measurements.size - 1)
+        }
+        val pr = mm!!.pair!!
+        log("gösterilen çizgi: ${pr.key} ${pr.dist} Δ=${pr.delta(0)},${pr.delta(1)},${pr.delta(2)}")
+        assertEquals("perp", pr.key)
+        assertEquals(20.0, pr.dist, 1e-6)
+        assertEquals(20.0, pr.delta(0), 1e-6)
+        assertEquals(0.0, pr.delta(1), 1e-6)
+        assertEquals(0.0, pr.delta(2), 1e-6)
+        shot("131_dik_olcu_dx")
     }
 
     @Test

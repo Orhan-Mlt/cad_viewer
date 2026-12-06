@@ -1088,10 +1088,23 @@ std::string Document::measureJson(const Entity& a, const Entity& b) const {
   std::ostringstream o;
   o << "{";
   if (sa.IsNull() || sb.IsNull()) return "{\"error\":\"geçersiz seçim\"}";
+  gp_Pnt mp1 = ga.p, mp2 = gb.p;
+  bool hasMin = false;
+  (void)hasMin;
+  // doğru/eksen üzerine izdüşüm
+  auto onLine = [](const Geo& g, const gp_Pnt& s) {
+    gp_Vec d(g.dir);
+    return gp_Pnt(g.p.XYZ() + d.XYZ() * gp_Vec(g.p, s).Dot(d));
+  };
+  // ölçü çizgisi uç noktaları (a tarafı, b tarafı) ve bileşenleri
+  auto pairOut = [&](const char* key, const gp_Pnt& q1, const gp_Pnt& q2) {
+    o << ",\"" << key << "\":[" << vec3(q1.XYZ()) << ',' << vec3(q2.XYZ()) << "]";
+  };
   try {
     BRepExtrema_DistShapeShape ext(sa, sb);
     if (ext.IsDone() && ext.NbSolution() > 0) {
       gp_Pnt p1 = ext.PointOnShape1(1), p2 = ext.PointOnShape2(1);
+      mp1 = p1; mp2 = p2; hasMin = true;
       o << "\"min\":" << num(ext.Value()) << ",\"p1\":" << vec3(p1.XYZ()) << ",\"p2\":" << vec3(p2.XYZ())
         << ",\"dx\":" << num(std::fabs(p2.X() - p1.X())) << ",\"dy\":" << num(std::fabs(p2.Y() - p1.Y()))
         << ",\"dz\":" << num(std::fabs(p2.Z() - p1.Z()));
@@ -1118,15 +1131,26 @@ std::string Document::measureJson(const Entity& a, const Entity& b) const {
     if (parallel && !(ga.kind == Geo::AXIS && gb.kind == Geo::AXIS)) {
       o << ",\"parallel\":true";
       double perp = -1;
+      gp_Pnt q1, q2;  // a ve b tarafındaki dik ölçü uçları
       if (ga.kind == Geo::PLANE || gb.kind == Geo::PLANE) {
-        const Geo& pl = ga.kind == Geo::PLANE ? ga : gb;
-        const Geo& ot = ga.kind == Geo::PLANE ? gb : ga;
+        const bool aIsPlane = ga.kind == Geo::PLANE;
+        const Geo& pl = aIsPlane ? ga : gb;
+        const Geo& ot = aIsPlane ? gb : ga;
         perp = std::fabs(gp_Vec(pl.p, ot.p).Dot(gp_Vec(pl.dir)));
+        // diğer geometri üzerindeki başlangıç: en kısa mesafe noktası, eksen/doğru ise üzerine izdüşürülmüş
+        gp_Pnt s = aIsPlane ? mp2 : mp1;
+        if (ot.kind == Geo::AXIS || ot.kind == Geo::LINE) s = onLine(ot, s);
+        gp_Vec n(pl.dir);
+        gp_Pnt f(s.XYZ() - n.XYZ() * gp_Vec(pl.p, s).Dot(n));
+        if (aIsPlane) { q1 = f; q2 = s; } else { q1 = s; q2 = f; }
       } else {
         gp_Lin la(ga.p, ga.dir);
         perp = la.Distance(gb.p);
+        q2 = onLine(gb, mp2);
+        q1 = onLine(ga, q2);
       }
       o << ",\"perp\":" << num(perp);
+      pairOut("perpPts", q1, q2);
     }
   }
   // Merkez - merkez
@@ -1148,7 +1172,11 @@ std::string Document::measureJson(const Entity& a, const Entity& b) const {
   if (ga.kind == Geo::AXIS && gb.kind == Geo::AXIS) {
     double ang = ga.dir.Angle(gb.dir);
     if (ang > M_PI / 2) ang = M_PI - ang;
-    if (ang < angTol) o << ",\"axisDist\":" << num(gp_Lin(ga.p, ga.dir).Distance(gb.p));
+    if (ang < angTol) {
+      o << ",\"axisDist\":" << num(gp_Lin(ga.p, ga.dir).Distance(gb.p));
+      gp_Pnt s2 = onLine(gb, mp2);
+      pairOut("axisPts", onLine(ga, s2), s2);
+    }
   }
   o << "}";
   return o.str();
