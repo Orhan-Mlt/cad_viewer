@@ -795,7 +795,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     // Seçim, gizleme, sekmeler
     // =====================================================================
 
-    fun currentTab(): ViewerTab? = tabs.getOrNull(tabIndex)
+    override fun currentTab(): ViewerTab? = tabs.getOrNull(tabIndex)
 
     private fun showPartCard(inst: Int) {
         val m = model ?: return

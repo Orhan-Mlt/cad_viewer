@@ -72,6 +72,9 @@ class Document {
   Document();
   ~Document();
 
+  static void setTempDir(const std::string& dir);  // DWG dönüşümü için geçici klasör
+  static bool hasDwg();
+
   // Engelleyen çağrı. Arka plan iş parçacığında çağırın.
   bool load(const std::string& path);
   void cancel() { cancel_ = true; }

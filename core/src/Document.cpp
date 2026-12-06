@@ -61,6 +61,7 @@
 #include <gp_Trsf.hxx>
 
 #include <algorithm>
+#include <fstream>
 #include <functional>
 #include <chrono>
 #include <cmath>
@@ -203,6 +204,16 @@ inline void raySeg(const double o[3], const double d[3], const float* a, const f
 #include "DocumentImpl.h"
 namespace cad {
 
+static std::string g_tempDir = "/tmp";
+void Document::setTempDir(const std::string& dir) { g_tempDir = dir; }
+
+#ifdef CADCORE_HAVE_DWG
+extern "C" int cad_dwg_to_dxf(const char* in, const char* out, char* err, int errlen);
+bool Document::hasDwg() { return true; }
+#else
+bool Document::hasDwg() { return false; }
+#endif
+
 Document::Document() : d_(new Impl) {}
 Document::~Document() = default;
 
@@ -230,9 +241,32 @@ bool Document::load(const std::string& path) {
     fclose(f);
     std::string h(head, n);
     if (h.rfind("AC10", 0) == 0) {
-      error_ = "DWG dosyası: DWG desteği henüz yok. Dosyayı DXF olarak kaydedip açabilirsiniz.";
+#ifdef CADCORE_HAVE_DWG
+      // Girdiyi geçici dosyaya kopyala (fd yolları her zaman stat edilemez), DXF'e çevir, DXF olarak yükle
+      std::string tin = g_tempDir + "/cad_in.dwg", tout = g_tempDir + "/cad_out.dxf";
+      {
+        std::ifstream src(path, std::ios::binary);
+        std::ofstream dst(tin, std::ios::binary | std::ios::trunc);
+        dst << src.rdbuf();
+      }
+      char err[256] = {0};
+      int rc = cad_dwg_to_dxf(tin.c_str(), tout.c_str(), err, sizeof err);
+      std::remove(tin.c_str());
+      if (rc != 0) {
+        std::remove(tout.c_str());
+        error_ = err;
+        phase_ = -1;
+        return false;
+      }
+      Message::DefaultMessenger()->RemovePrinters(STANDARD_TYPE(Message_Printer));
+      bool ok = loadDxf(tout);
+      std::remove(tout.c_str());
+      return ok;
+#else
+      error_ = "DWG dosyası: bu sürümde DWG desteği yok. Dosyayı DXF olarak kaydedip açabilirsiniz.";
       phase_ = -1;
       return false;
+#endif
     }
     if (h.find("AutoCAD Binary DXF") != std::string::npos) {
       error_ = "İkili (binary) DXF henüz desteklenmiyor. ASCII DXF olarak kaydedin.";
