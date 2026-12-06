@@ -88,9 +88,8 @@ class ViewerTest {
         inst.runOnMainSync { act.glView.getLocationOnScreen(loc) }
         var count = 0
         val w = act.glView.width; val h = act.glView.height
-        for (yy in 0 until 40) for (xx in 0 until 40) {
-            val x = loc[0] + w / 4 + xx * w / 80
-            val y = loc[1] + h / 4 + yy * h / 80
+        // ince (1 px) çizgileri kaçırmamak için yoğun tarama: orta bölgede her 2. piksel
+        for (y in loc[1] + h / 4 until loc[1] + 3 * h / 4 step 2) for (x in loc[0] + w / 8 until loc[0] + 7 * w / 8 step 2) {
             if (x >= bmp.width || y >= bmp.height) continue
             val c = bmp.getPixel(x, y)
             val r = (c shr 16) and 255; val g = (c shr 8) and 255; val b = c and 255
