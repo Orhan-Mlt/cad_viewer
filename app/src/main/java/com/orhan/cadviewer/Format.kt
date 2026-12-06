@@ -138,12 +138,12 @@ object Format {
                 p1 = arr(j.optJSONArray("c1")); p2 = arr(j.optJSONArray("c2"))
             }
         }
-        if (j.has("axisDist")) lines.add("Eksenler arası: ${len(j.getDouble("axisDist"))}")
+        if (j.has("axisDist") && !j.has("centerDist")) lines.add("Eksenler arası: ${len(j.getDouble("axisDist"))}")
         if (min >= 0) {
             lines.add("En kısa mesafe: ${len(min)}")
             lines.add("  ΔX ${num(j.optDouble("dx"))}   ΔY ${num(j.optDouble("dy"))}   ΔZ ${num(j.optDouble("dz"))}")
         }
-        if (j.has("angle")) {
+        if (j.has("angle") && !(j.has("centerDist") && j.getDouble("angle") < 0.01)) {
             lines.add("Açı: ${deg(j.getDouble("angle"))}")
             if (!j.has("perp") && !j.has("centerDist") && min <= 1e-9) label = deg(j.getDouble("angle"))
         }

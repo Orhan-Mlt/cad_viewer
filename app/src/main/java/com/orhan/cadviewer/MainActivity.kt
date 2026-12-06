@@ -62,6 +62,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     private var currentPick: Pick? = null
     private var interacting = false
     private var loupePos: FloatArray? = null
+    private var overlayHighlight: Pair<FloatArray?, FloatArray?>? = null
     private var pivot = doubleArrayOf(0.0, 0.0, 0.0)
     private var gestureSerial = 0
     var lastInfoJson: String? = null; private set
@@ -202,6 +203,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         overlay = OverlayView(this)
         overlay.tabProvider = { currentTab() }
         overlay.loupeProvider = { loupePos }
+        overlay.highlightProvider = { overlayHighlight }
         glView.loupeEnabled = { measureMode }
         content.addView(overlay, FrameLayout.LayoutParams(-1, -1))
 
@@ -297,8 +299,10 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         // Alt araç çubuğu
         val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.rgb(20, 23, 27)) }
         fun bb(key: String, icon: String, label: String, f: () -> Unit) {
+            val sp = android.text.SpannableString("$icon\n$label")
+            sp.setSpan(android.text.style.RelativeSizeSpan(1.9f), 0, icon.length, 0)
             val t = TextView(this).apply {
-                text = "$icon\n$label"; setTextColor(Color.WHITE); textSize = 11.5f; gravity = Gravity.CENTER
+                text = sp; setTextColor(Color.WHITE); textSize = 11.5f; gravity = Gravity.CENTER
                 setPadding(0, px(6f), 0, px(6f)); setOnClickListener { f() }
             }
             bottomButtons[key] = t
@@ -573,6 +577,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     }
 
     private fun fitTab(t: ViewerTab) {
+        val f2 = if (t.model.is2D && t.rootNode < 0 && !t.hidden.any { it }) t.model.fit2D() else null
+        if (f2 != null) { t.camera.fit(f2.first, f2.second, aspect()); return }
         val b = t.model.bounds(t.visibleList().ifEmpty { t.model.instancesUnder(t.rootNode) }) ?: return
         t.camera.fit(b.first, b.second, aspect())
     }
@@ -1200,6 +1206,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                 }
             } else null
         }
+        overlayHighlight = if (hlL != null || hlP != null || pendPts != null) Pair(hlL, concatN(hlP, pendPts)) else null
         renderer.state = FrameState(
             t.camera.copy(), vis, ghost, if (measureMode) -1 else t.selectedInstance,
             hlF, hlL, hlP, pendPts, t.clipPlane(), showEdges, interacting, loupePos?.clone(),
@@ -1209,6 +1216,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     }
 
     private fun concat(a: FloatArray?, b: FloatArray): FloatArray = if (a == null) b else a + b
+    private fun concatN(a: FloatArray?, b: FloatArray?): FloatArray? = if (a == null) b else if (b == null) a else a + b
 
     // =====================================================================
     // Bilgi pencereleri

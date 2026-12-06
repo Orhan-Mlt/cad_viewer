@@ -474,7 +474,7 @@ void main(){
   float d = abs(dot(n, v));
   vec3 l2 = normalize(vec3(-0.4, 0.8, 0.45));
   float d2 = max(dot(n, l2), 0.0);
-  float spec = pow(max(dot(reflect(-v, n), v), 0.0), 48.0) * 0.22;
+  float spec = pow(max(dot(reflect(-v, n), v), 0.0), 64.0) * 0.10;
   vec3 c = base * (0.28 + 0.62 * d + 0.18 * d2) + vec3(spec);
   if (backSide && uClipOn == 1) c = mix(c, vec3(0.85, 0.35, 0.25), 0.6);
   c = mix(c, vec3(1.0, 0.62, 0.2), uHighlight * 0.45);

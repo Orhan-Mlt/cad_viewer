@@ -33,6 +33,7 @@ struct Document::Impl {
   Handle(XCAFDoc_ColorTool) colorTool;
   double docDiag = 1;
   bool is2D = false;
+  double fit[4] = {0, 0, 0, 0};  // 2D: aykırı noktaları yok sayan sığdırma kutusu
   struct Text { double x, y, h, rot; float col[4]; std::string s; };
   std::vector<Text> texts;
 };

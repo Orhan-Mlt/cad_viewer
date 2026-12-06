@@ -16,7 +16,7 @@ namespace cad {
 
 namespace {
 
-const char kMagic[8] = {'C', 'A', 'D', 'C', 'A', 'C', 'H', '2'};
+const char kMagic[8] = {'C', 'A', 'D', 'C', 'A', 'C', 'H', '3'};
 
 struct W {
   std::ofstream& o;
@@ -74,6 +74,7 @@ bool Document::saveCache(const std::string& path) const {
     uint8_t is2d = d_->is2D ? 1 : 0;
     w.pod(is2d);
     w.pod(d_->docDiag);
+    for (double v : d_->fit) w.pod(v);
     w.pod(timeRead);
     w.pod(timeTransfer);
     w.pod(timeMesh);
@@ -146,6 +147,7 @@ bool Document::loadCache(const std::string& path) {
   r.pod(is2d);
   d_->is2D = is2d != 0;
   r.pod(d_->docDiag);
+  for (double& v : d_->fit) r.pod(v);
   double tr = 0, tt = 0, tm = 0;
   r.pod(tr); r.pod(tt); r.pod(tm);
   uint32_t nn = 0;

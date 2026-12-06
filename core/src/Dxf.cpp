@@ -3,7 +3,9 @@
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
 #include <BRep_Builder.hxx>
+#include <GeomAPI_Interpolate.hxx>
 #include <Geom_BSplineCurve.hxx>
+#include <TColgp_HArray1OfPnt.hxx>
 #include <Standard_Failure.hxx>
 #include <TColStd_Array1OfInteger.hxx>
 #include <TColStd_Array1OfReal.hxx>
@@ -535,6 +537,18 @@ bool Document::loadDxf(const std::string& path) {
               }
               addShape(L, c, BRepBuilderAPI_MakeEdge(bs).Edge());
               done = true;
+            } catch (const Standard_Failure&) {}
+          }
+          if (!done && fps.size() >= 2) {
+            try {
+              Handle(TColgp_HArray1OfPnt) hp = new TColgp_HArray1OfPnt(1, (int)fps.size());
+              for (size_t k = 0; k < fps.size(); ++k) hp->SetValue((int)k + 1, P(T, fps[k].first, fps[k].second));
+              GeomAPI_Interpolate ip(hp, Standard_False, 1e-9);
+              ip.Perform();
+              if (ip.IsDone()) {
+                addShape(L, c, BRepBuilderAPI_MakeEdge(ip.Curve()).Edge());
+                done = true;
+              }
             } catch (const Standard_Failure&) {}
           }
           if (!done) {

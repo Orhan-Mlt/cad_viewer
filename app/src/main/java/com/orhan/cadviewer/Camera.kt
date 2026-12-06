@@ -190,11 +190,20 @@ class Camera {
         val c = doubleArrayOf((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2)
         var r = V.len(V.sub(mx, mn)) / 2
         if (r < 1e-9) r = 1.0
-        val halfFov = min(fovY / 2, kotlin.math.atan(tan(fovY / 2) * aspect))
-        val d = r / sin(halfFov) * 1.02
+        // kutunun köşelerini kamera eksenlerine izdüşürerek sıkı sığdır
+        var ex = 0.0; var ey = 0.0; var ez = 0.0
+        for (k in 0 until 8) {
+            val p = doubleArrayOf(if (k and 1 != 0) mx[0] else mn[0], if (k and 2 != 0) mx[1] else mn[1], if (k and 4 != 0) mx[2] else mn[2])
+            val v = V.sub(p, c)
+            ex = max(ex, abs(V.dot(v, right))); ey = max(ey, abs(V.dot(v, up))); ez = max(ez, abs(V.dot(v, back)))
+        }
+        ex = max(ex, r * 1e-3); ey = max(ey, r * 1e-3)
+        val ty = tan(fovY / 2); val tx = ty * aspect
+        val margin = 1.12
+        val d = max(ex / tx, ey / ty) * margin + ez
         eye = V.add(c, V.mul(back, d))
         focusDist = d
-        orthoHeight = if (aspect >= 1) 2 * r * 1.05 else 2 * r * 1.05 / aspect
+        orthoHeight = max(2 * ey, 2 * ex / aspect) * margin
         minDist = r * 1e-4
     }
 

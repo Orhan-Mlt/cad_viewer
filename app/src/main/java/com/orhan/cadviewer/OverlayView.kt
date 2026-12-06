@@ -12,6 +12,11 @@ class OverlayView(context: Context) : View(context) {
 
     var tabProvider: (() -> ViewerTab?)? = null
     var loupeProvider: (() -> FloatArray?)? = null
+    /** Vurgulanacak kenar segmentleri ve noktalar (dünya koordinatı, xyz dizileri) */
+    var highlightProvider: (() -> Pair<FloatArray?, FloatArray?>?)? = null
+    private val hlEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 140, 30); strokeWidth = 5f; strokeCap = Paint.Cap.ROUND }
+    private val hlDot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 140, 30) }
+    private val hlDotIn = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val loupeFrame = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 154, 60); style = Paint.Style.STROKE; strokeWidth = 3f }
     private val cross = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 230, 80); strokeWidth = 2f }
     private val d = resources.displayMetrics.density
@@ -36,6 +41,26 @@ class OverlayView(context: Context) : View(context) {
         val w = width; val h = height
         if (w <= 0 || h <= 0) return
         if (tab.model.is2D && tab.model.texts.isNotEmpty()) drawTexts(canvas, tab, w, h)
+        highlightProvider?.invoke()?.let { (segs, pts) ->
+            hlEdge.strokeWidth = 4.5f * d
+            if (segs != null) {
+                var k = 0
+                while (k + 5 < segs.size) {
+                    val a = cam.project(doubleArrayOf(segs[k].toDouble(), segs[k + 1].toDouble(), segs[k + 2].toDouble()), w, h)
+                    val b = cam.project(doubleArrayOf(segs[k + 3].toDouble(), segs[k + 4].toDouble(), segs[k + 5].toDouble()), w, h)
+                    if (a != null && b != null) canvas.drawLine(a[0], a[1], b[0], b[1], hlEdge)
+                    k += 6
+                }
+            }
+            if (pts != null) {
+                var k = 0
+                while (k + 2 < pts.size) {
+                    val a = cam.project(doubleArrayOf(pts[k].toDouble(), pts[k + 1].toDouble(), pts[k + 2].toDouble()), w, h)
+                    if (a != null) { canvas.drawCircle(a[0], a[1], 7 * d, hlDot); canvas.drawCircle(a[0], a[1], 3 * d, hlDotIn) }
+                    k += 3
+                }
+            }
+        }
         for ((i, m) in tab.measurements.withIndex()) {
             val a = m.p1?.let { cam.project(it, w, h) }
             val b = m.p2?.let { cam.project(it, w, h) }

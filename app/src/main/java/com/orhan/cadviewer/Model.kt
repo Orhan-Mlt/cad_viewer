@@ -42,6 +42,14 @@ class CadModel(val handle: Long, val fileName: String) {
     var loadMs: Long = 0
     val is2D: Boolean get() = stats.optBoolean("is2D", false)
 
+    /** 2D: aykırı noktaları yok sayan sığdırma kutusu (yoksa null) */
+    fun fit2D(): Pair<DoubleArray, DoubleArray>? {
+        val f = stats.optJSONArray("fit") ?: return null
+        val x0 = f.getDouble(0); val y0 = f.getDouble(1); val x1 = f.getDouble(2); val y1 = f.getDouble(3)
+        if (x1 - x0 <= 0 || y1 - y0 <= 0) return null
+        return Pair(doubleArrayOf(x0, y0, 0.0), doubleArrayOf(x1, y1, 0.0))
+    }
+
     /** DXF yazıları */
     class Text(val x: Double, val y: Double, val h: Double, val rot: Double, val s: String, val color: Int)
     val texts = ArrayList<Text>()

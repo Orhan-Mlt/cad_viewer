@@ -621,6 +621,31 @@ bool Document::buildMeshes() {
     return false;
   }
   timeMesh = nowSec() - tm0;
+
+  // 2D çizimlerde: uzaktaki tek tük nesneleri yok sayan sığdırma kutusu (%0.5 - %99.5)
+  if (d_->is2D) {
+    std::vector<float> xs, ys;
+    size_t total = 0;
+    for (const auto& m : meshes_) total += m.edgePos.size() / 6;
+    size_t step = std::max<size_t>(1, total / 200000);
+    size_t c = 0;
+    for (const auto& m : meshes_)
+      for (size_t k = 0; k + 5 < m.edgePos.size(); k += 6, ++c)
+        if (c % step == 0) {
+          xs.push_back((m.edgePos[k] + m.edgePos[k + 3]) * 0.5f);
+          ys.push_back((m.edgePos[k + 1] + m.edgePos[k + 4]) * 0.5f);
+        }
+    if (xs.size() >= 4) {
+      auto q = [](std::vector<float>& v, double f) {
+        size_t i = (size_t)std::clamp(f * (v.size() - 1), 0.0, (double)(v.size() - 1));
+        std::nth_element(v.begin(), v.begin() + i, v.end());
+        return (double)v[i];
+      };
+      double x0 = q(xs, 0.005), x1 = q(xs, 0.995), y0 = q(ys, 0.005), y1 = q(ys, 0.995);
+      double mx = (x1 - x0) * 0.05 + 1e-6, my = (y1 - y0) * 0.05 + 1e-6;
+      d_->fit[0] = x0 - mx; d_->fit[1] = y0 - my; d_->fit[2] = x1 + mx; d_->fit[3] = y1 + my;
+    }
+  }
   return true;
 }
 
@@ -690,7 +715,8 @@ std::string Document::statsJson() const {
   o << "{\"nodes\":" << nodes_.size() << ",\"instances\":" << instances_.size() << ",\"parts\":" << meshes_.size()
     << ",\"triangles\":" << tris << ",\"vertices\":" << verts << ",\"segments\":" << segs << ",\"tRead\":" << num(timeRead)
     << ",\"tTransfer\":" << num(timeTransfer) << ",\"tMesh\":" << num(timeMesh)
-    << ",\"is2D\":" << (d_->is2D ? "true" : "false") << ",\"fromCache\":" << (fromCache ? "true" : "false") << ",\"texts\":" << d_->texts.size() << "}";
+    << ",\"is2D\":" << (d_->is2D ? "true" : "false") << ",\"fromCache\":" << (fromCache ? "true" : "false")
+    << ",\"fit\":[" << num(d_->fit[0]) << ',' << num(d_->fit[1]) << ',' << num(d_->fit[2]) << ',' << num(d_->fit[3]) << "]" << ",\"texts\":" << d_->texts.size() << "}";
   return o.str();
 }
 
