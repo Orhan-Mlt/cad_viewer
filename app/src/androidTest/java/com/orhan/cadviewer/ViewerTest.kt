@@ -318,6 +318,8 @@ class ViewerTest {
         val pj = JSONObject(act.lastMeasureJson!!)
         log("silindir-düzlem: $pj")
         assertEquals(20.0, pj.getDouble("perp"), 1e-6)
+        assertEquals(20.0, pj.getDouble("centerDist"), 1e-6)
+        assertEquals(20.0, pj.getDouble("cperp"), 1e-6)
         var mm: Measurement? = null
         inst.runOnMainSync {
             val t = act.currentTab()!!
@@ -333,6 +335,20 @@ class ViewerTest {
         assertEquals(0.0, pr.delta(1), 1e-6)
         assertEquals(0.0, pr.delta(2), 1e-6)
         shot("131_dik_olcu_dx")
+        // seçili ölçünün yüzeyleri vurgulu
+        var hl = 0
+        inst.runOnMainSync { hl = act.glView.renderer.state?.hlFaces?.size ?: 0 }
+        log("vurgulu yüzey köşe sayısı: $hl")
+        assertTrue("Ölçülen yüzeyler vurgulanmıyor", hl > 0)
+        // merkezden düzleme dik çizgisini seç
+        inst.runOnMainSync {
+            val t = act.currentTab()!!
+            val m2 = t.measurements.last()
+            m2.active = m2.pairs.indexOfFirst { it.key == "cperp" }
+            m2.leg = -1
+            act.testMeasureCard(t.measurements.size - 1)
+        }
+        shot("132_merkezden_duzleme")
     }
 
     @Test

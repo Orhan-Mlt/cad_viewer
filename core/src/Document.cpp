@@ -1073,6 +1073,14 @@ std::string Document::measureJson(const Entity& a, const Entity& b) const {
           g.p = su.Cylinder().Location();
           g.dir = su.Cylinder().Axis().Direction();
           g.radius = su.Cylinder().Radius();
+        } else if (su.GetType() == GeomAbs_Cone) {
+          g.kind = Geo::AXIS;
+          g.p = su.Cone().Location();
+          g.dir = su.Cone().Axis().Direction();
+        } else if (su.GetType() == GeomAbs_Torus) {
+          g.kind = Geo::AXIS;
+          g.p = su.Torus().Location();
+          g.dir = su.Torus().Axis().Direction();
         }
         return s;
       }
@@ -1153,20 +1161,47 @@ std::string Document::measureJson(const Entity& a, const Entity& b) const {
       pairOut("perpPts", q1, q2);
     }
   }
-  // Merkez - merkez
-  auto centerOf = [](const Geo& g, gp_Pnt& c) {
+  // Merkez - merkez: daire merkezi, yoksa yüzey/kenarın ağırlık merkezi
+  // (dönel yüzeylerde - silindir, koni, küre - bu nokta eksen üzerindedir)
+  auto centerOf = [](const TopoDS_Shape& s, const Geo& g, gp_Pnt& c) {
     if (g.kind == Geo::POINT || (g.kind == Geo::AXIS && g.hasCenter)) {
       c = g.p;
       return true;
     }
-    return false;
+    try {
+      GProp_GProps gp;
+      if (s.ShapeType() == TopAbs_FACE) BRepGProp::SurfaceProperties(s, gp);
+      else if (s.ShapeType() == TopAbs_EDGE) BRepGProp::LinearProperties(s, gp);
+      else return false;
+      if (gp.Mass() <= 0) return false;
+      c = gp.CentreOfMass();
+      return true;
+    } catch (const Standard_Failure&) {
+      return false;
+    }
   };
   gp_Pnt ca, cb;
-  if ((ga.kind == Geo::AXIS && ga.hasCenter) || (gb.kind == Geo::AXIS && gb.hasCenter)) {
-    if (centerOf(ga, ca) && centerOf(gb, cb)) {
-      o << ",\"centerDist\":" << num(ca.Distance(cb)) << ",\"cdx\":" << num(std::fabs(cb.X() - ca.X()))
-        << ",\"cdy\":" << num(std::fabs(cb.Y() - ca.Y())) << ",\"cdz\":" << num(std::fabs(cb.Z() - ca.Z()))
-        << ",\"c1\":" << vec3(ca.XYZ()) << ",\"c2\":" << vec3(cb.XYZ());
+  const bool hca = centerOf(sa, ga, ca), hcb = centerOf(sb, gb, cb);
+  if (hca && hcb && !(ga.kind == Geo::POINT && gb.kind == Geo::POINT)) {
+    o << ",\"centerDist\":" << num(ca.Distance(cb)) << ",\"cdx\":" << num(std::fabs(cb.X() - ca.X()))
+      << ",\"cdy\":" << num(std::fabs(cb.Y() - ca.Y())) << ",\"cdz\":" << num(std::fabs(cb.Z() - ca.Z()))
+      << ",\"c1\":" << vec3(ca.XYZ()) << ",\"c2\":" << vec3(cb.XYZ());
+  }
+  // Merkezden düzleme dik mesafe (diğer geometri düzlemse)
+  {
+    const Geo* pl = nullptr;
+    gp_Pnt c;
+    bool aToB = true;
+    if (gb.kind == Geo::PLANE && hca && ga.kind != Geo::PLANE) { pl = &gb; c = ca; aToB = true; }
+    else if (ga.kind == Geo::PLANE && hcb && gb.kind != Geo::PLANE) { pl = &ga; c = cb; aToB = false; }
+    else if (ga.kind == Geo::PLANE && gb.kind == Geo::PLANE && hca) { pl = &gb; c = ca; aToB = true; }
+    if (pl) {
+      gp_Vec n(pl->dir);
+      double sd = gp_Vec(pl->p, c).Dot(n);
+      gp_Pnt f(c.XYZ() - n.XYZ() * sd);
+      o << ",\"cperp\":" << num(std::fabs(sd));
+      if (aToB) pairOut("cperpPts", c, f);
+      else pairOut("cperpPts", f, c);
     }
   }
   if (ga.kind == Geo::AXIS && gb.kind == Geo::AXIS) {

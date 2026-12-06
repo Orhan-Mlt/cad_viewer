@@ -130,7 +130,8 @@ object Format {
             val q = arr(a.optJSONArray(1)) ?: return null
             return Pair(p, q)
         }
-        if (j.has("perp")) two("perpPts")?.let { out.add(MPair("perp", "⊥", "Dik", it.first, it.second, j.getDouble("perp"))) }
+        if (j.has("perp")) two("perpPts")?.let { out.add(MPair("perp", "⊥", "Dik (paralel)", it.first, it.second, j.getDouble("perp"))) }
+        if (j.has("cperp")) two("cperpPts")?.let { out.add(MPair("cperp", "⊥⊙", "Merkezden düzleme dik", it.first, it.second, j.getDouble("cperp"))) }
         if (j.has("centerDist")) {
             val c1 = arr(j.optJSONArray("c1")); val c2 = arr(j.optJSONArray("c2"))
             if (c1 != null && c2 != null) out.add(MPair("center", "⊙", "Merkezler", c1, c2, j.getDouble("centerDist")))
@@ -156,6 +157,7 @@ object Format {
             lines.add("Dik mesafe: ${len(j.getDouble("perp"))}")
             label = "⊥ " + len(j.getDouble("perp"))
         }
+        if (j.has("cperp")) lines.add("Merkezden düzleme dik: ${len(j.getDouble("cperp"))}")
         if (j.has("centerDist")) {
             lines.add("Merkezler arası: ${len(j.getDouble("centerDist"))}")
             lines.add("  ΔX ${num(j.optDouble("cdx"))}   ΔY ${num(j.optDouble("cdy"))}   ΔZ ${num(j.optDouble("cdz"))}")

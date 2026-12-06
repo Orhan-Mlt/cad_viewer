@@ -1308,6 +1308,14 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             NativeCore.ENT_EDGE -> hlL = cp.geom
             else -> hlP = cp.geom
         }
+        // kartı açık ölçünün iki geometrisi turuncu kalsın
+        t.measurements.getOrNull(t.selectedMeasure)?.let { sm ->
+            for (p in listOfNotNull(sm.a, sm.b)) when (p.type) {
+                NativeCore.ENT_FACE -> hlF = concat(hlF, p.geom)
+                NativeCore.ENT_EDGE -> hlL = concat(hlL, p.geom)
+                else -> hlP = concatN(hlP, p.geom)
+            }
+        }
         val pend = t.pending
         val pendPts: FloatArray? = pend?.let { p ->
             if (p !== cp) {
