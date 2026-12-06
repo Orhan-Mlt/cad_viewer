@@ -12,7 +12,7 @@ if [ ! -d "$WORK/libredwg-$VER" ]; then
 fi
 SRC="$WORK/libredwg-$VER"
 B="$WORK/build-$TARGET-$ABI"
-rm -rf "$B"; cp -r "$SRC" "$B"
+rm -rf "$B"; cp -a "$SRC" "$B"
 cd "$B"
 OPTS=(--disable-shared --enable-static --disable-bindings --disable-python --enable-release --disable-werror --prefix="$PREFIX")
 if [ "$TARGET" = "android" ]; then
