@@ -24,6 +24,9 @@ Bu dosya, geliştirme oturumları arasında nerede kaldığımızı tutar. Yeni 
 - [x] Önbellek (Cache.cpp): triple_assembly ilk açılış 62 sn -> önbellekten 1.2 sn (116 MB)
 - [x] Büyüteç: ölçüm modunda uzun bas -> köşede 3x büyütme + artı, bırakınca seçer
 - [x] 2D akıllı sığdırma (%0.5-%99.5 sınırları), sadece geçiş noktalı spline interpolasyonu
+- [x] Görüş alanı elemesi (frustum culling): 400 parçalık montajda yakınlaşınca 81/400 parça çiziliyor
+- [x] Emülatör testleri (7): montaj hareketleri/ağaç/sekme/saydam, ölçüm (köşe, delik çapı, yüzey açısı), performans + eleme, DXF, DWG, büyüteç, önbellek
+- Not: emülatör GPU'su yazılımsal (swiftshader); kare hızı ölçümleri gerçek cihazı yansıtmaz
 - [x] DXF: çizgi, yay, daire, LWPOLYLINE/POLYLINE (bulge), elips, spline, blok (döndür/ölçek/ayna/dizi), ölçü blokları, TEXT/MTEXT (cp1254 + UTF-8), katmanlar (kapalı katman gizli başlar) — `--expect-dxf` testleri geçiyor
 - [x] DWG: LibreDWG 0.13.3 ile DWG→DXF (yerelde 2000/2007/2018 örnekleri açılıyor); CI'da Android derlemesi `libredwg` işi
 - [ ] Büyük dosya ilk açılış: dönüştürme aşaması tek çekirdekte ~40 sn (renk/şekil düzeltme kapatmak hızlandırmadı). Önbellek ikinci açılışı çözüyor.
