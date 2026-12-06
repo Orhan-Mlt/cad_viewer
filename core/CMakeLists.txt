@@ -11,6 +11,9 @@ set(OCCT_LIB_DIR "" CACHE PATH "OCCT lib")
 option(CADCORE_BUILD_CLI "Linux test aracı" OFF)
 
 add_library(cadcore STATIC src/Document.cpp)
+if(ANDROID)
+  target_compile_options(cadcore PRIVATE -O2 -ffunction-sections -fdata-sections)
+endif()
 target_include_directories(cadcore PUBLIC include ${OCCT_INCLUDE_DIR})
 set_target_properties(cadcore PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -23,7 +26,7 @@ set(CADCORE_OCCT_LIBS
 function(cadcore_link_occt target)
   set(_libs "")
   foreach(l ${CADCORE_OCCT_LIBS})
-    find_library(_p_${l} NAMES ${l} PATHS ${OCCT_LIB_DIR} NO_DEFAULT_PATH)
+    find_library(_p_${l} NAMES ${l} PATHS ${OCCT_LIB_DIR} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
     if(_p_${l})
       list(APPEND _libs ${_p_${l}})
     endif()

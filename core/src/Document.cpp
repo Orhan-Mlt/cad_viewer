@@ -286,6 +286,7 @@ bool Document::load(const std::string& path) {
       loc = parentLoc * XCAFDoc_ShapeTool::GetLocation(lab);
     }
     std::string refName = labelName(ref);
+    if (name.rfind("=>", 0) == 0) name.clear();  // OCCT'nin otomatik bileşen adı
     if (name.empty()) name = refName;
     if (name.empty()) name = "Parça";
 
