@@ -160,11 +160,25 @@ jobs:
             adb pull /sdcard/Android/data/com.orhan.cadviewer/files/screens ekran/ || true
             adb logcat -d -s CadViewer CadCore CadRenderer ViewerTest AndroidRuntime TestRunner > ekran/logcat.txt || true
             cp test-output.txt ekran/ || true
+            echo "===== RAPOR ====="; cat ekran/rapor.txt || true
+            echo "===== LOGCAT ====="; tail -150 ekran/logcat.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ekran-goruntuleri
           path: ekran/
+      - name: Ekran görüntülerini ci-ekran dalına gönder
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -d ekran ] || exit 0
+          cd ekran
+          git init -q
+          git checkout -q -b ci-ekran
+          git add -A
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "Emülatör ekran görüntüleri #${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ci-ekran
       - name: Sonuç
         run: |
           if grep -q "FAILURES!!!" test-output.txt || grep -q "INSTRUMENTATION_FAILED\|Process crashed" test-output.txt || ! grep -q "^OK (" test-output.txt; then

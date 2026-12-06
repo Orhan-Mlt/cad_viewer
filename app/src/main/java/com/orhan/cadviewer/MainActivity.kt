@@ -489,7 +489,10 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         }
     }
 
-    fun isModelReady() = model != null && uploaded && !loading && renderer.frameCount > 2
+    fun isModelReady(): Boolean {
+        if (model != null && uploaded && !loading && renderer.framesSinceUpload < 2) pushState()
+        return model != null && uploaded && !loading && renderer.framesSinceUpload >= 2
+    }
 
     // =====================================================================
     // Kamera

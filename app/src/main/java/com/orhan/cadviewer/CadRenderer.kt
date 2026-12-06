@@ -39,6 +39,7 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
     @Volatile var state: FrameState? = null
     @Volatile var captureCallback: ((Bitmap) -> Unit)? = null
     @Volatile var frameCount = 0L
+    @Volatile var framesSinceUpload = 0L
 
     private var model: CadModel? = null
     private var pendingModel: CadModel? = null
@@ -162,12 +163,14 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
             NativeCore.releaseRenderData(h, i)
         }
         model = pm
+        framesSinceUpload = 0
         onUploaded(pm)
     }
 
     override fun onDrawFrame(gl: GL10?) {
         uploadPending()
         frameCount++
+        if (model != null) framesSinceUpload++
         glDisable(GL_DEPTH_TEST)
         glDepthMask(true)
         glClearColor(0.12f, 0.13f, 0.15f, 1f)
