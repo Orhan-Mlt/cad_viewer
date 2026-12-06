@@ -235,7 +235,7 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
         glDisable(GL_POLYGON_OFFSET_FILL)
 
         // 2) Kenarlar
-        val drawEdges = st.showEdges && !(st.interacting && m.totalSegments > 250_000)
+        val drawEdges = m.is2D || (st.showEdges && !(st.interacting && m.totalSegments > 250_000))
         if (drawEdges) {
             glUseProgram(lineProg)
             setLineClip(clip)
@@ -250,6 +250,12 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
                 if (p.edgeCount == 0) continue
                 android.opengl.Matrix.multiplyMM(mvp, 0, vp, 0, m.instances[i].matrix, 0)
                 glUniformMatrix4fv(lMVP, 1, false, mvp, 0)
+                if (m.is2D) {
+                    val c = m.instances[i].color
+                    if (st.selected == i) glUniform4f(lColor, 1f, 0.62f, 0.2f, 1f)
+                    else if (c != null) glUniform4f(lColor, c[0], c[1], c[2], 1f) else glUniform4f(lColor, 1f, 1f, 1f, 1f)
+                    glLineWidth(1.5f)
+                }
                 glUniformMatrix4fv(lM, 1, false, m.instances[i].matrix, 0)
                 glBindVertexArray(p.edgeVao)
                 glDrawArrays(GL_LINES, 0, p.edgeCount)

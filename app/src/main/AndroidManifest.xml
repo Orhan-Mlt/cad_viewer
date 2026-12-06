@@ -32,7 +32,12 @@
                 <data android:mimeType="model/step" />
                 <data android:mimeType="application/x-step" />
                 <data android:mimeType="application/octet-stream" />
-                <data android:mimeType="application/vnd.ms-pki.stl" />
+                <data android:mimeType="image/vnd.dxf" />
+                <data android:mimeType="image/x-dxf" />
+                <data android:mimeType="application/dxf" />
+                <data android:mimeType="application/x-dxf" />
+                <data android:mimeType="application/acad" />
+                <data android:mimeType="image/vnd.dwg" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -42,6 +47,8 @@
                 <data android:mimeType="model/step" />
                 <data android:mimeType="application/x-step" />
                 <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="image/vnd.dxf" />
+                <data android:mimeType="application/dxf" />
             </intent-filter>
         </activity>
     </application>

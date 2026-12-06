@@ -11,6 +11,7 @@ class TreeNode(
     val depth: Int,
     val name: String,
     val instance: Int,
+    val hiddenInit: Boolean = false,
 ) {
     val children = ArrayList<Int>()
 }
@@ -39,6 +40,20 @@ class CadModel(val handle: Long, val fileName: String) {
     val parts = ArrayList<PartInfo>()
     var stats: JSONObject = JSONObject()
     var loadMs: Long = 0
+    val is2D: Boolean get() = stats.optBoolean("is2D", false)
+
+    /** DXF yazıları */
+    class Text(val x: Double, val y: Double, val h: Double, val rot: Double, val s: String, val color: Int)
+    val texts = ArrayList<Text>()
+
+    fun parseTexts(json: String) {
+        val a = org.json.JSONArray(json)
+        for (i in 0 until a.length()) {
+            val t = a.getJSONArray(i)
+            val col = android.graphics.Color.rgb(t.getInt(5), t.getInt(6), t.getInt(7))
+            texts.add(Text(t.getDouble(0), t.getDouble(1), t.getDouble(2), t.getDouble(3), t.getString(4), col))
+        }
+    }
 
     // örnek -> dünya sınır kutusu
     lateinit var instMin: Array<DoubleArray>
@@ -51,7 +66,7 @@ class CadModel(val handle: Long, val fileName: String) {
         val ns = o.getJSONArray("nodes")
         for (i in 0 until ns.length()) {
             val n = ns.getJSONObject(i)
-            nodes.add(TreeNode(n.getInt("id"), n.getInt("p"), n.getInt("d"), n.getString("n"), n.getInt("i")))
+            nodes.add(TreeNode(n.getInt("id"), n.getInt("p"), n.getInt("d"), n.getString("n"), n.getInt("i"), n.optInt("h", 0) == 1))
         }
         for (n in nodes) if (n.parent >= 0) nodes[n.parent].children.add(n.id)
         val ps = o.getJSONArray("parts")

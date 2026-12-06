@@ -17,6 +17,7 @@ struct Node {
   std::string name;
   std::vector<int> children;
   int instance = -1;  // yaprak ise çizilen örneğin indeksi
+  bool hiddenInit = false;  // başlangıçta gizli (ör. kapalı DXF katmanı)
 };
 
 // Tekil bir parçanın (prototip) ekran mesh'i - parçanın kendi koordinatlarında
@@ -86,6 +87,8 @@ class Document {
   void releaseRenderData(int part);  // normal/renk/kenar dizilerini serbest bırak
 
   std::string treeJson() const;
+  std::string textsJson() const;  // DXF yazıları
+  bool is2D() const;
   std::string statsJson() const;
 
   bool pick(const PickParams& pp, Entity& out) const;
@@ -97,6 +100,8 @@ class Document {
   double timeRead = 0, timeTransfer = 0, timeMesh = 0;
 
  private:
+  bool buildMeshes();
+  bool loadDxf(const std::string& path);
   struct Impl;
   std::unique_ptr<Impl> d_;
   std::vector<Node> nodes_;

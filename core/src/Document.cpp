@@ -13,6 +13,7 @@
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <GCPnts_AbscissaPoint.hxx>
+#include <GCPnts_TangentialDeflection.hxx>
 #include <GProp_GProps.hxx>
 #include <Interface_Static.hxx>
 #include <Message.hxx>
@@ -115,7 +116,7 @@ std::string jsonEsc(const std::string& s) {
 std::string num(double v) {
   if (!std::isfinite(v)) return "0";
   char b[64];
-  snprintf(b, sizeof b, "%.6g", v);
+  snprintf(b, sizeof b, "%.10g", v);
   return b;
 }
 std::string vec3(const gp_XYZ& p) { return "[" + num(p.X()) + "," + num(p.Y()) + "," + num(p.Z()) + "]"; }
@@ -198,22 +199,9 @@ inline void raySeg(const double o[3], const double d[3], const float* a, const f
 
 }  // namespace
 
-struct Document::Impl {
-  struct Part {
-    TopoDS_Shape shape;
-    std::string name;
-    TopTools_IndexedMapOfShape faces, edges, verts;
-    NCollection_DataMap<TopoDS_Shape, Quantity_ColorRGBA, TopTools_ShapeMapHasher> faceColors;
-    bool hasColor = false;
-    Quantity_ColorRGBA color;
-  };
-  std::vector<Part> parts;
-  std::vector<gp_Trsf> trsf, inv;
-  std::map<std::string, int> labelToPart;
-  Handle(XCAFDoc_ShapeTool) shapeTool;
-  Handle(XCAFDoc_ColorTool) colorTool;
-  double docDiag = 1;
-};
+}  // namespace cad
+#include "DocumentImpl.h"
+namespace cad {
 
 Document::Document() : d_(new Impl) {}
 Document::~Document() = default;
@@ -228,6 +216,34 @@ bool Document::load(const std::string& path) {
   phase_ = 0;
   progress_ = 0;
   double t0 = nowSec();
+
+  // Dosya türünü içeriğinden tanı (yol /proc/self/fd/N olabilir, uzantı yok)
+  {
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) {
+      error_ = "Dosya açılamadı.";
+      phase_ = -1;
+      return false;
+    }
+    char head[2048] = {0};
+    size_t n = fread(head, 1, sizeof(head) - 1, f);
+    fclose(f);
+    std::string h(head, n);
+    if (h.rfind("AC10", 0) == 0) {
+      error_ = "DWG dosyası: DWG desteği henüz yok. Dosyayı DXF olarak kaydedip açabilirsiniz.";
+      phase_ = -1;
+      return false;
+    }
+    if (h.find("AutoCAD Binary DXF") != std::string::npos) {
+      error_ = "İkili (binary) DXF henüz desteklenmiyor. ASCII DXF olarak kaydedin.";
+      phase_ = -1;
+      return false;
+    }
+    if (h.find("ISO-10303") == std::string::npos && h.find("SECTION") != std::string::npos) {
+      Message::DefaultMessenger()->RemovePrinters(STANDARD_TYPE(Message_Printer));
+      return loadDxf(path);
+    }
+  }
 
   // OCCT konsol mesajlarını sustur
   Message::DefaultMessenger()->RemovePrinters(STANDARD_TYPE(Message_Printer));
@@ -376,6 +392,17 @@ bool Document::load(const std::string& path) {
     return false;
   }
 
+  if (!buildMeshes()) return false;
+
+  doc->Close();  // XCAF belgesi artık gerekmiyor; şekiller parçalarda tutuluyor
+  d_->shapeTool.Nullify();
+  d_->colorTool.Nullify();
+  progress_ = 1;
+  phase_ = 3;
+  return true;
+}
+
+bool Document::buildMeshes() {
   // --- Mesh ---
   phase_ = 2;
   progress_ = 0;
@@ -494,6 +521,20 @@ bool Document::load(const std::string& path) {
           for (int i = ids.Lower(); i <= ids.Upper(); ++i) pts.push_back(T->Node(ids(i)).Transformed(tr));
         }
       }
+      if (pts.empty()) {
+        // yüzü olmayan serbest kenar (ör. DXF): eğriyi doğrudan ayrıklaştır
+        try {
+          BRepAdaptor_Curve fc(E);
+          if (fc.GetType() == GeomAbs_Line) {
+            pts.push_back(fc.Value(fc.FirstParameter()));
+            pts.push_back(fc.Value(fc.LastParameter()));
+          } else {
+            GCPnts_TangentialDeflection disc(fc, 0.12, std::max(docDiag * 2e-4, 1e-4), 3);
+            for (int i = 1; i <= disc.NbPoints(); ++i) pts.push_back(disc.Value(i));
+          }
+        } catch (const Standard_Failure&) {
+        }
+      }
       for (size_t i = 1; i < pts.size(); ++i) {
         const gp_Pnt& a = pts[i - 1];
         const gp_Pnt& b = pts[i];
@@ -512,6 +553,15 @@ bool Document::load(const std::string& path) {
       gp_Pnt p = BRep_Tool::Pnt(TopoDS::Vertex(P.verts(vi)));
       M.vtxPos.insert(M.vtxPos.end(), {(float)p.X(), (float)p.Y(), (float)p.Z()});
     }
+    auto grow = [&](const std::vector<float>& v) {
+      for (size_t k = 0; k + 2 < v.size(); k += 3)
+        for (int a = 0; a < 3; ++a) {
+          bmin[a] = std::min(bmin[a], (double)v[k + a]);
+          bmax[a] = std::max(bmax[a], (double)v[k + a]);
+        }
+    };
+    grow(M.edgePos);
+    grow(M.vtxPos);
     if (bmin[0] > bmax[0]) {
       for (int k = 0; k < 3; ++k) bmin[k] = bmax[k] = 0;
     }
@@ -537,12 +587,6 @@ bool Document::load(const std::string& path) {
     return false;
   }
   timeMesh = nowSec() - tm0;
-
-  doc->Close();  // XCAF belgesi artık gerekmiyor; şekiller parçalarda tutuluyor
-  d_->shapeTool.Nullify();
-  d_->colorTool.Nullify();
-  progress_ = 1;
-  phase_ = 3;
   return true;
 }
 
@@ -560,7 +604,7 @@ std::string Document::treeJson() const {
   for (size_t i = 0; i < nodes_.size(); ++i) {
     const Node& n = nodes_[i];
     if (i) o << ',';
-    o << "{\"id\":" << n.id << ",\"p\":" << n.parent << ",\"d\":" << n.depth << ",\"i\":" << n.instance << ",\"n\":\""
+    o << "{\"id\":" << n.id << ",\"p\":" << n.parent << ",\"d\":" << n.depth << ",\"i\":" << n.instance << (n.hiddenInit ? ",\"h\":1" : "") << ",\"n\":\""
       << jsonEsc(n.name) << "\"}";
   }
   o << "],\"instances\":[";
@@ -585,6 +629,21 @@ std::string Document::treeJson() const {
   return o.str();
 }
 
+bool Document::is2D() const { return d_->is2D; }
+
+std::string Document::textsJson() const {
+  std::ostringstream o;
+  o << "[";
+  for (size_t i = 0; i < d_->texts.size(); ++i) {
+    const auto& t = d_->texts[i];
+    if (i) o << ',';
+    o << "[" << num(t.x) << ',' << num(t.y) << ',' << num(t.h) << ',' << num(t.rot) << ",\"" << jsonEsc(t.s) << "\","
+      << (int)(t.col[0] * 255) << ',' << (int)(t.col[1] * 255) << ',' << (int)(t.col[2] * 255) << "]";
+  }
+  o << "]";
+  return o.str();
+}
+
 std::string Document::statsJson() const {
   size_t tris = 0, verts = 0, segs = 0;
   for (size_t i = 0; i < instances_.size(); ++i) {
@@ -596,7 +655,8 @@ std::string Document::statsJson() const {
   std::ostringstream o;
   o << "{\"nodes\":" << nodes_.size() << ",\"instances\":" << instances_.size() << ",\"parts\":" << meshes_.size()
     << ",\"triangles\":" << tris << ",\"vertices\":" << verts << ",\"segments\":" << segs << ",\"tRead\":" << num(timeRead)
-    << ",\"tTransfer\":" << num(timeTransfer) << ",\"tMesh\":" << num(timeMesh) << "}";
+    << ",\"tTransfer\":" << num(timeTransfer) << ",\"tMesh\":" << num(timeMesh)
+    << ",\"is2D\":" << (d_->is2D ? "true" : "false") << ",\"texts\":" << d_->texts.size() << "}";
   return o.str();
 }
 
@@ -993,7 +1053,7 @@ std::string Document::measureJson(const Entity& a, const Entity& b) const {
     double shown = mixed ? (M_PI / 2 - ang) : ang;
     o << ",\"angle\":" << num(shown * 180.0 / M_PI);
     bool parallel = mixed ? (std::fabs(M_PI / 2 - ang) < angTol) : (ang < angTol);
-    if (parallel) {
+    if (parallel && !(ga.kind == Geo::AXIS && gb.kind == Geo::AXIS)) {
       o << ",\"parallel\":true";
       double perp = -1;
       if (ga.kind == Geo::PLANE || gb.kind == Geo::PLANE) {

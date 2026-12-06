@@ -30,6 +30,7 @@ object NativeCore {
     @JvmStatic external fun error(h: Long): String
     @JvmStatic external fun treeJson(h: Long): String
     @JvmStatic external fun statsJson(h: Long): String
+    @JvmStatic external fun textsJson(h: Long): String
     @JvmStatic external fun partBuffer(h: Long, part: Int, which: Int): ByteBuffer?
     @JvmStatic external fun releaseRenderData(h: Long, part: Int)
     @JvmStatic external fun pick(h: Long, ray: DoubleArray, params: DoubleArray, pickable: BooleanArray?, clip: DoubleArray?): DoubleArray?

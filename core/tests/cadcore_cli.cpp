@@ -43,8 +43,9 @@ int main(int argc, char** argv) {
     fprintf(stderr, "kullanım: cadcore_cli dosya.step [--tree] [--expect-test]\n");
     return 2;
   }
-  bool showTree = false, expectTest = false;
+  bool showTree = false, expectTest = false, expectDxf = false;
   for (int i = 2; i < argc; ++i) {
+    if (!strcmp(argv[i], "--expect-dxf")) expectDxf = true;
     if (!strcmp(argv[i], "--tree")) showTree = true;
     if (!strcmp(argv[i], "--expect-test")) expectTest = true;
   }
@@ -129,6 +130,53 @@ int main(int argc, char** argv) {
     printf("Parça özellikleri (%.1f ms): %s\n", (now() - tq) * 1000, doc.instancePropsJson(0).c_str());
   }
 
+  if (expectDxf) {
+    int fails = 0;
+    auto field = [](const std::string& j, const char* key) {
+      std::string k = std::string("\"") + key + "\":";
+      size_t p = j.find(k);
+      if (p == std::string::npos) return (double)NAN;
+      return std::atof(j.c_str() + p + k.size());
+    };
+    auto expectNear = [&](const char* what, double got, double want, double tol) {
+      bool okk = std::fabs(got - want) <= tol;
+      printf("  [%s] %s: %.6f (beklenen %.6f)\n", okk ? "OK" : "HATA", what, got, want);
+      if (!okk) ++fails;
+    };
+    auto at = [&](double x, double y, int filter) {
+      cad::Entity e;
+      double o[3] = {x, y, 100}, d[3] = {0, 0, -1};
+      castRay(doc, o, d, filter, e);
+      return e;
+    };
+    auto c20 = at(60, 50, cad::FILTER_EDGE);
+    expectNear("Ø20 daire çapı", field(doc.infoJson(c20), "diameter"), 20, 1e-9);
+    auto arc = at(150, 65, cad::FILTER_EDGE);
+    std::string aj = doc.infoJson(arc);
+    expectNear("R15 yay yarıçapı", field(aj, "radius"), 15, 1e-9);
+    expectNear("R15 yay açısı", field(aj, "arc"), 180, 1e-6);
+    auto rc = at(108, 50, cad::FILTER_EDGE);
+    expectNear("döndürülmüş+2x blok daire çapı", field(doc.infoJson(rc), "diameter"), 16, 1e-9);
+    auto rl = at(100, 61, cad::FILTER_EDGE);
+    expectNear("döndürülmüş blok çizgi uzunluğu", field(doc.infoJson(rl), "length"), 24, 1e-9);
+    auto mc = at(26, 80, cad::FILTER_EDGE);
+    expectNear("aynalı blok daire çapı", field(doc.infoJson(mc), "diameter"), 8, 1e-9);
+    auto bl = at(200, 100, cad::FILTER_EDGE);
+    expectNear("bulge yayı yarıçapı", field(doc.infoJson(bl), "radius"), std::sqrt(200.0), 1e-6);
+    auto ln = at(100, -20, cad::FILTER_EDGE);
+    expectNear("çizgi uzunluğu", field(doc.infoJson(ln), "length"), 200, 1e-9);
+    auto cen = at(50.3, 50.2, cad::FILTER_VERTEX);
+    printf("  merkez tipi: %d\n", cen.type);
+    if (cen.type != cad::ENT_CENTER) { printf("  [HATA] merkez yakalanmadı\n"); ++fails; }
+    std::string mj = doc.measureJson(c20, arc);
+    printf("  daire-yay: %s\n", mj.c_str());
+    expectNear("merkezler arası", field(mj, "centerDist"), 100, 1e-9);
+    expectNear("merkez ΔX", field(mj, "cdx"), 100, 1e-9);
+    printf("  yazılar: %s\n", doc.textsJson().c_str());
+    if (doc.textsJson().find("Ölçü şğıİ") == std::string::npos) { printf("  [HATA] Türkçe yazı\n"); ++fails; }
+    printf("%s: %d hata\n", fails ? "BAŞARISIZ" : "BAŞARILI", fails);
+    return fails ? 1 : 0;
+  }
   if (expectTest) {
     // testdata/blok_delikli.step: 40x30x20 kutu, merkezde Ø10 delik (Z ekseni boyunca)
     int fails = 0;

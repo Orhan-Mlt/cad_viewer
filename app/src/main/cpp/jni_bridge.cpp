@@ -68,6 +68,9 @@ JNIEXPORT jstring JNICALL Java_com_orhan_cadviewer_NativeCore_error(JNIEnv* env,
 JNIEXPORT jstring JNICALL Java_com_orhan_cadviewer_NativeCore_treeJson(JNIEnv* env, jclass, jlong h) {
   return jstr(env, D(h)->treeJson());
 }
+JNIEXPORT jstring JNICALL Java_com_orhan_cadviewer_NativeCore_textsJson(JNIEnv* env, jclass, jlong h) {
+  return jstr(env, D(h)->textsJson());
+}
 JNIEXPORT jstring JNICALL Java_com_orhan_cadviewer_NativeCore_statsJson(JNIEnv* env, jclass, jlong h) {
   return jstr(env, D(h)->statsJson());
 }

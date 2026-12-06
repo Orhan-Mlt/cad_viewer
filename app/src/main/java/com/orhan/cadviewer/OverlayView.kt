@@ -32,6 +32,7 @@ class OverlayView(context: Context) : View(context) {
         val cam = tab.camera
         val w = width; val h = height
         if (w <= 0 || h <= 0) return
+        if (tab.model.is2D && tab.model.texts.isNotEmpty()) drawTexts(canvas, tab, w, h)
         for ((i, m) in tab.measurements.withIndex()) {
             val a = m.p1?.let { cam.project(it, w, h) }
             val b = m.p2?.let { cam.project(it, w, h) }
@@ -48,6 +49,31 @@ class OverlayView(context: Context) : View(context) {
             label(canvas, "${i + 1}: ${m.label}", lx, ly)
         }
         drawAxes(canvas, cam)
+    }
+
+    private val dxfText = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private fun drawTexts(c: Canvas, tab: ViewerTab, w: Int, h: Int) {
+        val cam = tab.camera
+        val wpp = cam.worldPerPixel(cam.focusDist, h)
+        var drawn = 0
+        for (t in tab.model.texts) {
+            val px = t.h / wpp
+            if (px < 3.5 || px > 600) continue
+            val p = cam.project(doubleArrayOf(t.x, t.y, 0.0), w, h) ?: continue
+            if (p[0] < -w || p[0] > 2 * w || p[1] < -h || p[1] > 2 * h) continue
+            dxfText.color = if (t.color == Color.BLACK) Color.WHITE else t.color
+            dxfText.textSize = px.toFloat()
+            c.save()
+            c.rotate((-Math.toDegrees(t.rot)).toFloat(), p[0], p[1])
+            var yy = p[1]
+            for (line in t.s.split('\n')) {
+                c.drawText(line, p[0], yy, dxfText)
+                yy += (px * 1.35).toFloat()
+            }
+            c.restore()
+            if (++drawn > 4000) break
+        }
     }
 
     private fun label(c: Canvas, s: String, x: Float, y: Float) {

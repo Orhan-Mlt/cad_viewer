@@ -292,6 +292,39 @@ class ViewerTest {
     }
 
     @Test
+    fun t4_dxfCizim() {
+        val act = launch(asset("cizim_test.dxf"))
+        val bmp = shot("20_dxf_cizim")
+        assertTrue("DXF ekranda görünmüyor", modelPixels(bmp, act) > 5)
+        val w = act.glView.width.toFloat(); val h = act.glView.height.toFloat()
+        // tek parmak 2D'de kaydırır, döndürmez
+        val c0 = cam(act)
+        drag1(act, w * 0.3f, h * 0.5f, w * 0.6f, h * 0.6f)
+        val c1 = cam(act)
+        assertTrue("2D çizim döndü", 1 - V.dot(c0.back, c1.back) < 1e-9)
+        assertTrue("2D çizim kaymadı", V.len(V.sub(c0.eye, c1.eye)) > 1e-3)
+        inst.runOnMainSync { act.fitView(true) }
+        // Ø20 daireye dokun (ölçüm modu, kenar filtresi)
+        inst.runOnMainSync { act.setMeasureMode(true); act.setFilter(NativeCore.FILTER_EDGE) }
+        var p: FloatArray? = null
+        inst.runOnMainSync { p = act.testProject(doubleArrayOf(60.0, 50.0, 0.0)) }
+        tap(act, p!![0], p!![1])
+        waitFor(5000) { act.lastInfoJson?.contains("circle") == true }
+        val ij = JSONObject(act.lastInfoJson!!)
+        log("DXF daire: $ij")
+        assertEquals(20.0, ij.getDouble("diameter"), 1e-9)
+        // ikinci seçim: R15 yay -> merkezler arası 100
+        var q: FloatArray? = null
+        inst.runOnMainSync { q = act.testProject(doubleArrayOf(150.0, 65.0, 0.0)) }
+        tap(act, q!![0], q!![1])
+        waitFor(5000) { act.lastMeasureJson != null }
+        val mj = JSONObject(act.lastMeasureJson!!)
+        log("DXF ölçüm: $mj")
+        assertEquals(100.0, mj.getDouble("centerDist"), 1e-9)
+        shot("21_dxf_olcum")
+    }
+
+    @Test
     fun t3_performansBuyukMontaj() {
         // Emülatörde orta boy bir montajın yükleme süresi ve döndürme akıcılığı
         val act = launch(asset("montaj_test.step"))

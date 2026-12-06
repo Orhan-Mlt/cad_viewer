@@ -317,7 +317,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
         emptyView.addView(TextView(this).apply {
-            text = "STEP (.stp / .step) dosyalarını açın.\nWhatsApp, e-posta veya dosya yöneticisinden de doğrudan açabilirsiniz."
+            text = "STEP (.stp / .step) ve DXF dosyalarını açın.\nWhatsApp, e-posta veya dosya yöneticisinden de doğrudan açabilirsiniz."
             setTextColor(Color.LTGRAY); textSize = 14f; gravity = Gravity.CENTER; setPadding(0, px(8f), 0, px(16f))
         })
         emptyView.addView(Button(this).apply { text = "📂  Dosya Aç"; textSize = 16f; setOnClickListener { pickFile() } })
@@ -388,8 +388,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     private fun openUri(u: Uri, knownName: String?) {
         val name = knownName ?: displayName(u)
         val lower = name.lowercase()
-        if (lower.endsWith(".dxf") || lower.endsWith(".dwg")) {
-            toast("DXF/DWG desteği bir sonraki sürümde gelecek. Şimdilik STEP dosyaları açılabiliyor.")
+        if (lower.endsWith(".dwg")) {
+            toast("DWG desteği bir sonraki sürümde gelecek. Şimdilik dosyayı DXF olarak kaydedip açabilirsiniz.")
             return
         }
         val pfd: ParcelFileDescriptor = try {
@@ -438,6 +438,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                     val m = CadModel(h, name)
                     m.parse(NativeCore.treeJson(h))
                     m.stats = JSONObject(NativeCore.statsJson(h))
+                    if (m.is2D) m.parseTexts(NativeCore.textsJson(h))
                     m.loadMs = System.currentTimeMillis() - t0
                     newModel = m
                 } catch (e: Throwable) {
@@ -496,6 +497,13 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     private fun worldUp() = if (upAxisZ) doubleArrayOf(0.0, 0.0, 1.0) else doubleArrayOf(0.0, 1.0, 0.0)
 
     private fun initCamera(t: ViewerTab) {
+        if (t.model.is2D) {
+            t.camera.setAxes(doubleArrayOf(0.0, 0.0, 1.0), doubleArrayOf(0.0, 1.0, 0.0))
+            t.camera.ortho = true
+            fitTab(t)
+            t.initialized = true
+            return
+        }
         setPresetAxes(t.camera, "iso")
         fitTab(t)
         t.initialized = true
@@ -535,12 +543,14 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
 
     fun setView(name: String) {
         val t = currentTab() ?: return
+        if (t.model.is2D) { fitTab(t); pushState(); return }
         setPresetAxes(t.camera, name)
         fitTab(t)
         pushState()
     }
 
     private fun showViewMenu(anchor: View) {
+        if (model?.is2D == true) { toast("2D çizimde görünüm sabittir (üstten)"); return }
         val pm = PopupMenu(this, anchor)
         val items = listOf("front" to "Ön", "back" to "Arka", "top" to "Üst", "bottom" to "Alt", "right" to "Sağ", "left" to "Sol", "iso" to "İzometrik")
         for ((i, it) in items.withIndex()) pm.menu.add(0, i, i, it.second)
@@ -587,6 +597,12 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     override fun onOrbit(dx: Float, dy: Float) {
         val t = currentTab() ?: return
         interacting = true
+        if (t.model.is2D) {
+            // 2D çizimde tek parmak kaydırır
+            t.camera.pan(dx, dy, glView.height)
+            pushState()
+            return
+        }
         val radPerPx = Math.toRadians(0.4) / dp
         t.camera.orbit(dx, dy, pivot, turntable, worldUp(), radPerPx)
         pushState()
@@ -619,7 +635,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     override fun onTap(x: Float, y: Float) {
         val t = currentTab() ?: return
         val m = model ?: return
-        val f = if (measureMode) filter else NativeCore.FILTER_FACE
+        val f = if (measureMode) filter else if (m.is2D) NativeCore.FILTER_AUTO else NativeCore.FILTER_FACE
         val ray = t.camera.ray(x, y, glView.width, glView.height)
         val params = pickParams(t, f)
         val mask = t.pickableMask()
@@ -654,6 +670,21 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
 
     private fun onPicked(t: ViewerTab, p: Pick?) {
         if (t !== currentTab()) return
+        if (!measureMode && t.model.is2D) {
+            if (p == null) { clearSelection(); return }
+            currentPick = p
+            t.selectedInstance = p.instance
+            lastInfoJson = p.info.toString()
+            val (title, lines, _) = Format.info(p.info)
+            val nodeId = t.model.instances[p.instance].node
+            showInfo(title, lines.joinToString("\n").replace("Parça:", "Katman:"), listOf(
+                "🙈 Katmanı gizle" to { hideInstance(p.instance) },
+                "📏 Ölçüme başla" to { setMeasureMode(true) },
+                "🌳 Katmanlar" to { tree.visibility = View.VISIBLE; tree.reveal(nodeId) },
+            ))
+            pushState()
+            return
+        }
         if (!measureMode) {
             if (p == null) { clearSelection(); return }
             t.selectedInstance = p.instance
@@ -711,6 +742,11 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     override fun onDoubleTap(x: Float, y: Float) {
         val t = currentTab() ?: return
         val m = model ?: return
+        if (m.is2D) {
+            t.camera.zoomAt(2.0, x, y, glView.width, glView.height)
+            pushState()
+            return
+        }
         val ray = t.camera.ray(x, y, glView.width, glView.height)
         val params = pickParams(t, NativeCore.FILTER_FACE)
         val mask = t.pickableMask()
@@ -732,7 +768,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         val t = currentTab() ?: return
         val m = model ?: return
         val ray = t.camera.ray(x, y, glView.width, glView.height)
-        val params = pickParams(t, NativeCore.FILTER_FACE)
+        val params = pickParams(t, if (m.is2D) NativeCore.FILTER_AUTO else NativeCore.FILTER_FACE)
         val mask = t.pickableMask()
         val clip = t.clipPlane()
         worker.execute {

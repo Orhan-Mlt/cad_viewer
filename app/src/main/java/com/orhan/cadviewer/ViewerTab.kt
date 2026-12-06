@@ -39,6 +39,7 @@ class ViewerTab(val model: CadModel, val rootNode: Int, var title: String) {
 
     init {
         for (i in model.instancesUnder(rootNode)) inScope[i] = true
+        for (n in model.nodes) if (n.hiddenInit && n.instance >= 0) hidden[n.instance] = true
     }
 
     fun isVisible(i: Int) = inScope[i] && !hidden[i]
