@@ -760,7 +760,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     override fun onTap(x: Float, y: Float) {
         val t = currentTab() ?: return
         val m = model ?: return
-        val hit = overlay.labelAt(x, y)
+        // Ölçüm modunda dokunuş her zaman geometri seçer; etiketler ölçüm modu dışında açılır
+        val hit = if (measureMode) -1 else overlay.labelAt(x, y)
         if (hit >= 0 && hit < t.measurements.size) { showMeasureCard(t, hit); return }
         val f = if (measureMode) filter else if (m.is2D) NativeCore.FILTER_AUTO else NativeCore.FILTER_FACE
         val ray = t.camera.ray(x, y, glView.width, glView.height)
