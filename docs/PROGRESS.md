@@ -19,12 +19,22 @@ Bu dosya, geliştirme oturumları arasında nerede kaldığımızı tutar. Yeni 
 - [x] Çekirdek: yükleme, ağaç, renk, mesh, seçim (köşe/kenar/merkez/yüz), ölçüm, parça özellikleri — Linux testleri geçiyor
 - [x] Kullanıcı dosyaları çekirdekte açılıyor (EndoSave 0.3 sn, full_assembly 1 sn, triple 62 sn / 1.4 GB tepe bellek - bulutta 2 çekirdek)
 - [x] CI: OCCT Android derlemesi (arm64-v8a + x86_64, önbellekli; NDK 30)
-- [ ] CI: APK + emülatör testleri yeşil
+- [x] CI: APK + emülatör testleri yeşil (v0.1.11 ilk tam başarılı sürüm)
+- [x] Ekran görüntüleri her çalıştırmada `ci-ekran` dalına itilir (artifact indirme bu ortamda engelli): `git clone -b ci-ekran ...`
+- [x] Önbellek (Cache.cpp): triple_assembly ilk açılış 62 sn -> önbellekten 1.2 sn (116 MB)
+- [x] Büyüteç: ölçüm modunda uzun bas -> köşede 3x büyütme + artı, bırakınca seçer
+- [x] 2D akıllı sığdırma (%0.5-%99.5 sınırları), sadece geçiş noktalı spline interpolasyonu
 - [x] DXF: çizgi, yay, daire, LWPOLYLINE/POLYLINE (bulge), elips, spline, blok (döndür/ölçek/ayna/dizi), ölçü blokları, TEXT/MTEXT (cp1254 + UTF-8), katmanlar (kapalı katman gizli başlar) — `--expect-dxf` testleri geçiyor
 - [x] DWG: LibreDWG 0.13.3 ile DWG→DXF (yerelde 2000/2007/2018 örnekleri açılıyor); CI'da Android derlemesi `libredwg` işi
-- [ ] Büyük dosya performansı: dönüştürme aşaması tek çekirdekte ~40 sn (renk/şekil düzeltme kapatmak hızlandırmadı). Plan: ikinci açılış için önbellek (BRep ikili + mesh).
+- [ ] Büyük dosya ilk açılış: dönüştürme aşaması tek çekirdekte ~40 sn (renk/şekil düzeltme kapatmak hızlandırmadı). Önbellek ikinci açılışı çözüyor.
+- [ ] Gerçek cihaz (A54) geri bildirimi: hareket hızları, büyüteç, büyük montaj performansı, bellek
 
 ## Bilinen konular / sonraki adımlar
 - Büyük montajda STEP dönüştürme süresi: renk okuma maliyetini ölç, gerekirse iyileştir.
 - DXF: kendi ayrıştırıcımız (LINE, ARC, CIRCLE, LWPOLYLINE, POLYLINE, SPLINE, TEXT) + 2D görünüm.
 - DWG: LibreDWG (GPLv3, kişisel kullanım) ile DXF'e dönüştürme.
+
+## Kullanıcı geri bildirimi bekleyen fikirler
+- Dokunma hassasiyeti (piksel toleransı 14dp), döndürme hızı (0.4°/dp)
+- Kesit yüzeyinin doldurulması (şu an kesitte iç yüzler kırmızımsı görünür)
+- Ölçüm sonuçlarını dışa aktarma (metin/CSV)
