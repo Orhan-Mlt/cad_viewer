@@ -4,6 +4,7 @@ plugins {
 }
 
 val occtDir: String = (project.findProperty("occtDir") as String?) ?: "${rootDir}/occt-install"
+val dwgDir: String = (project.findProperty("dwgDir") as String?) ?: "${rootDir}/dwg-install"
 val abiList: List<String> = ((project.findProperty("abis") as String?) ?: "arm64-v8a").split(",").map { it.trim() }
 val ndkVer: String? = project.findProperty("ndkVersion") as String?
 val vCode: Int = ((project.findProperty("versionCode") as String?) ?: "1").toInt()
@@ -22,7 +23,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DOCCT_ROOT=$occtDir", "-DANDROID_STL=c++_static")
+                arguments += listOf("-DOCCT_ROOT=$occtDir", "-DDWG_ROOT=$dwgDir", "-DANDROID_STL=c++_static")
             }
         }
     }

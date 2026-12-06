@@ -43,9 +43,37 @@ jobs:
           path: occt-install/${{ matrix.abi }}
           key: occt-7.8.1-${{ matrix.abi }}-${{ hashFiles('scripts/build_occt.sh') }}
 
+  libredwg:
+    name: LibreDWG (${{ matrix.abi }})
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Önbellek kontrol
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: dwg-install/${{ matrix.abi }}
+          key: dwg-0.13.3-${{ matrix.abi }}-${{ hashFiles('scripts/build_libredwg.sh') }}
+          lookup-only: true
+      - name: LibreDWG derle
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash scripts/build_libredwg.sh android ${{ matrix.abi }} "$ANDROID_NDK_LATEST_HOME" "$PWD/dwg-install/${{ matrix.abi }}"
+      - name: Önbelleğe kaydet
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: dwg-install/${{ matrix.abi }}
+          key: dwg-0.13.3-${{ matrix.abi }}-${{ hashFiles('scripts/build_libredwg.sh') }}
+
   app:
     name: APK derle
-    needs: occt
+    needs: [occt, libredwg]
+    if: always() && needs.occt.result == 'success'
     runs-on: ubuntu-latest
     outputs:
       ndk: ${{ steps.ndk.outputs.ver }}
@@ -63,6 +91,16 @@ jobs:
           path: occt-install/x86_64
           key: occt-7.8.1-x86_64-${{ hashFiles('scripts/build_occt.sh') }}
           fail-on-cache-miss: true
+      - name: LibreDWG önbellek (arm64)
+        uses: actions/cache/restore@v4
+        with:
+          path: dwg-install/arm64-v8a
+          key: dwg-0.13.3-arm64-v8a-${{ hashFiles('scripts/build_libredwg.sh') }}
+      - name: LibreDWG önbellek (x86_64)
+        uses: actions/cache/restore@v4
+        with:
+          path: dwg-install/x86_64
+          key: dwg-0.13.3-x86_64-${{ hashFiles('scripts/build_libredwg.sh') }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -76,7 +114,7 @@ jobs:
       - name: Derle
         run: |
           gradle --no-daemon --stacktrace :app:assembleRelease :app:assembleReleaseAndroidTest \
-            -PocctDir="$PWD/occt-install" -Pabis=arm64-v8a,x86_64 \
+            -PocctDir="$PWD/occt-install" -PdwgDir="$PWD/dwg-install" -Pabis=arm64-v8a,x86_64 \
             -PndkVersion=${{ steps.ndk.outputs.ver }} -PversionCode=${{ github.run_number }}
           mkdir -p out
           cp app/build/outputs/apk/release/app-arm64-v8a-release.apk out/CadGoruntuleyici.apk

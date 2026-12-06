@@ -21,6 +21,8 @@ object NativeCore {
     const val ENT_CENTER = 4
     const val ENT_POINT = 5
 
+    @JvmStatic external fun setTempDir(dir: String)
+    @JvmStatic external fun hasDwg(): Boolean
     @JvmStatic external fun create(): Long
     @JvmStatic external fun destroy(h: Long)
     @JvmStatic external fun load(h: Long, path: String): Boolean

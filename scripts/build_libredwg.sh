@@ -30,7 +30,7 @@ else
 fi
 make -j"$(nproc)" -C src
 make -C src install
-make -C include install
+mkdir -p "$PREFIX/include" && cp include/*.h "$PREFIX/include/"
 mkdir -p "$PREFIX/include/private"
 cp src/*.h "$PREFIX/include/private/"
 cp src/config.h "$PREFIX/include/private/" 2>/dev/null || true

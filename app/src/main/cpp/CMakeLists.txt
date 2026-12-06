@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(cadviewer CXX)
+project(cadviewer C CXX)
 set(CMAKE_CXX_STANDARD 17)
 
 set(OCCT_PREFIX "${OCCT_ROOT}/${ANDROID_ABI}")
@@ -15,6 +15,10 @@ get_filename_component(_incdir "${_h0}" DIRECTORY)
 set(OCCT_LIB_DIR "${_libdir}" CACHE PATH "" FORCE)
 set(OCCT_INCLUDE_DIR "${_incdir}" CACHE PATH "" FORCE)
 message(STATUS "OCCT lib: ${OCCT_LIB_DIR} inc: ${OCCT_INCLUDE_DIR}")
+
+if(EXISTS "${DWG_ROOT}/${ANDROID_ABI}/lib/libredwg.a")
+  set(LIBREDWG_PREFIX "${DWG_ROOT}/${ANDROID_ABI}" CACHE PATH "" FORCE)
+endif()
 
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../core" "${CMAKE_BINARY_DIR}/cadcore")
 

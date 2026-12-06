@@ -179,7 +179,7 @@ class Camera {
         }
     }
 
-    fun setOrtho(on: Boolean) {
+    fun switchOrtho(on: Boolean) {
         if (on == ortho) return
         if (on) orthoHeight = 2 * focusDist * tan(fovY / 2)
         else focusDist = orthoHeight / (2 * tan(fovY / 2)).coerceAtLeast(1e-9)

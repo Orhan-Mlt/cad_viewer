@@ -107,6 +107,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         showEdges = prefs.getBoolean("edges", true)
         Format.decimals = prefs.getInt("decimals", 3)
         Format.inch = prefs.getBoolean("inch", false)
+        NativeCore.setTempDir(cacheDir.absolutePath)
         buildUi()
         handleIntent(intent)
     }
@@ -317,7 +318,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
         emptyView.addView(TextView(this).apply {
-            text = "STEP (.stp / .step) ve DXF dosyalarını açın.\nWhatsApp, e-posta veya dosya yöneticisinden de doğrudan açabilirsiniz."
+            text = "STEP (.stp / .step), DXF ve DWG dosyalarını açın.\nWhatsApp, e-posta veya dosya yöneticisinden de doğrudan açabilirsiniz."
             setTextColor(Color.LTGRAY); textSize = 14f; gravity = Gravity.CENTER; setPadding(0, px(8f), 0, px(16f))
         })
         emptyView.addView(Button(this).apply { text = "📂  Dosya Aç"; textSize = 16f; setOnClickListener { pickFile() } })
@@ -388,7 +389,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     private fun openUri(u: Uri, knownName: String?) {
         val name = knownName ?: displayName(u)
         val lower = name.lowercase()
-        if (lower.endsWith(".dwg")) {
+        if (lower.endsWith(".dwg") && !NativeCore.hasDwg()) {
             toast("DWG desteği bir sonraki sürümde gelecek. Şimdilik dosyayı DXF olarak kaydedip açabilirsiniz.")
             return
         }
@@ -558,7 +559,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         pm.menu.add(0, 100, 100, if (ortho) "✓ Ortografik (paralel) izdüşüm" else "Ortografik (paralel) izdüşüm")
         pm.setOnMenuItemClickListener { mi ->
             if (mi.itemId == 100) {
-                currentTab()?.let { it.camera.setOrtho(!it.camera.ortho); pushState() }
+                currentTab()?.let { it.camera.switchOrtho(!it.camera.ortho); pushState() }
             } else setView(items[mi.itemId].first)
             true
         }

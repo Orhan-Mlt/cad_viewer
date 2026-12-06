@@ -325,6 +325,15 @@ class ViewerTest {
     }
 
     @Test
+    fun t5_dwg() {
+        if (!NativeCore.hasDwg()) { log("DWG desteği bu derlemede yok, test atlandı"); return }
+        val act = launch(asset("ornek_2018.dwg"))
+        assertTrue(act.model!!.is2D)
+        assertTrue(act.model!!.stats.optInt("segments") > 1000)
+        shot("30_dwg_ornek")
+    }
+
+    @Test
     fun t3_performansBuyukMontaj() {
         // Emülatörde orta boy bir montajın yükleme süresi ve döndürme akıcılığı
         val act = launch(asset("montaj_test.step"))

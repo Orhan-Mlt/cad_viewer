@@ -47,6 +47,13 @@ JNIEXPORT jlong JNICALL Java_com_orhan_cadviewer_NativeCore_create(JNIEnv*, jcla
   return reinterpret_cast<jlong>(new Document());
 }
 
+JNIEXPORT void JNICALL Java_com_orhan_cadviewer_NativeCore_setTempDir(JNIEnv* env, jclass, jstring dir) {
+  const char* p = env->GetStringUTFChars(dir, nullptr);
+  Document::setTempDir(p);
+  env->ReleaseStringUTFChars(dir, p);
+}
+JNIEXPORT jboolean JNICALL Java_com_orhan_cadviewer_NativeCore_hasDwg(JNIEnv*, jclass) { return Document::hasDwg(); }
+
 JNIEXPORT void JNICALL Java_com_orhan_cadviewer_NativeCore_destroy(JNIEnv*, jclass, jlong h) { delete D(h); }
 
 JNIEXPORT jboolean JNICALL Java_com_orhan_cadviewer_NativeCore_load(JNIEnv* env, jclass, jlong h, jstring path) {
