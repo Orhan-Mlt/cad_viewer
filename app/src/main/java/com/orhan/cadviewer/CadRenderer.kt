@@ -28,6 +28,7 @@ class FrameState(
     val showEdges: Boolean,
     val interacting: Boolean,
     val loupe: FloatArray? = null,     // büyüteç: parmak konumu (piksel)
+    val offsets: FloatArray? = null,   // patlatılmış görünüm ötelemeleri
 )
 
 class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Renderer {
@@ -224,7 +225,8 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
         val vis0 = (0 until m.instances.size).filter { st.visible[it] }
         val b = m.bounds(vis0.ifEmpty { m.instances.indices.toList() }) ?: return
         val c = doubleArrayOf((b.first[0] + b.second[0]) / 2, (b.first[1] + b.second[1]) / 2, (b.first[2] + b.second[2]) / 2)
-        val r = max(1e-6, V.len(V.sub(b.second, b.first)) / 2)
+        var r = max(1e-6, V.len(V.sub(b.second, b.first)) / 2)
+        st.offsets?.let { o -> var mx = 0.0; for (v in o) mx = max(mx, kotlin.math.abs(v.toDouble())); r += mx * 1.8 }
         val dc = -V.dot(V.sub(c, cam.eye), cam.back)
         var far = dc + r * 1.5
         var near = dc - r * 1.5
@@ -256,8 +258,11 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
             planes[4 * p] = a; planes[4 * p + 1] = b; planes[4 * p + 2] = c; planes[4 * p + 3] = dd
         }
         val sph = m.instSphere
+        val offs = st.offsets
+        curOffsets = offs
         val vis = vis0.filter { i ->
-            val cx = sph[4 * i]; val cy = sph[4 * i + 1]; val cz = sph[4 * i + 2]; val r = sph[4 * i + 3]
+            var cx = sph[4 * i]; var cy = sph[4 * i + 1]; var cz = sph[4 * i + 2]; val r = sph[4 * i + 3]
+            if (offs != null) { cx += offs[3 * i]; cy += offs[3 * i + 1]; cz += offs[3 * i + 2] }
             var inside = true
             for (p in 0 until 6) {
                 if (planes[4 * p] * cx + planes[4 * p + 1] * cy + planes[4 * p + 2] * cz + planes[4 * p + 3] < -r) { inside = false; break }
@@ -304,7 +309,8 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
                 if (ghost != null && ghost[i]) continue
                 val p = parts[m.instances[i].part] ?: continue
                 if (p.edgeCount == 0) continue
-                android.opengl.Matrix.multiplyMM(mvp, 0, vp, 0, m.instances[i].matrix, 0)
+                val mm = modelMatrix(m, i)
+                android.opengl.Matrix.multiplyMM(mvp, 0, vp, 0, mm, 0)
                 glUniformMatrix4fv(lMVP, 1, false, mvp, 0)
                 if (m.is2D) {
                     val c = m.instances[i].color
@@ -312,7 +318,7 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
                     else if (c != null) glUniform4f(lColor, c[0], c[1], c[2], 1f) else glUniform4f(lColor, 1f, 1f, 1f, 1f)
                     glLineWidth(1.5f)
                 }
-                glUniformMatrix4fv(lM, 1, false, m.instances[i].matrix, 0)
+                glUniformMatrix4fv(lM, 1, false, mm, 0)
                 glBindVertexArray(p.edgeVao)
                 glDrawArrays(GL_LINES, 0, p.edgeCount)
             }
@@ -373,11 +379,23 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
         } else glUniform1i(lClipOn, 0)
     }
 
+    private var curOffsets: FloatArray? = null
+    private val tmpM = FloatArray(16)
+
+    /** Örneğin model matrisi (patlatma ötelemesi dahil) */
+    private fun modelMatrix(m: CadModel, i: Int): FloatArray {
+        val base = m.instances[i].matrix
+        val o = curOffsets ?: return base
+        System.arraycopy(base, 0, tmpM, 0, 16)
+        tmpM[12] += o[3 * i]; tmpM[13] += o[3 * i + 1]; tmpM[14] += o[3 * i + 2]
+        return tmpM
+    }
+
     private fun drawInstance(m: CadModel, i: Int, alpha: Float, selected: Boolean) {
         val inst = m.instances[i]
         val p = parts[inst.part] ?: return
         if (p.idxCount == 0) return
-        glUniformMatrix4fv(uM, 1, false, inst.matrix, 0)
+        glUniformMatrix4fv(uM, 1, false, modelMatrix(m, i), 0)
         val c = inst.color
         if (c != null) glUniform4f(uOverride, c[0], c[1], c[2], 1f) else glUniform4f(uOverride, 0f, 0f, 0f, 0f)
         glUniform1f(uAlpha, alpha)

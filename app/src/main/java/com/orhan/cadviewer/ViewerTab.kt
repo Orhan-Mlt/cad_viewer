@@ -36,6 +36,19 @@ class ViewerTab(val model: CadModel, val rootNode: Int, var title: String) {
     var clipFlip = false
     var clipPos = 0.5                       // 0..1 sınır kutusu içinde
     var initialized = false
+    var explode = 0.0                       // 0 = kapalı, 1 = parçalar merkezden 1 kat uzaklaşır
+
+    /** Patlatılmış görünüm ötelemeleri (örnek başına xyz) ya da null */
+    fun explodeOffsets(): FloatArray? {
+        if (explode <= 1e-6) return null
+        val all = model.instancesUnder(rootNode)
+        val b = model.bounds(all) ?: return null
+        val c = doubleArrayOf((b.first[0] + b.second[0]) / 2, (b.first[1] + b.second[1]) / 2, (b.first[2] + b.second[2]) / 2)
+        val out = FloatArray(model.instances.size * 3)
+        val s = model.instSphere
+        for (i in all) for (k in 0 until 3) out[3 * i + k] = ((s[4 * i + k] - c[k]) * explode).toFloat()
+        return out
+    }
 
     init {
         for (i in model.instancesUnder(rootNode)) inScope[i] = true

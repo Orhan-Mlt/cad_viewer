@@ -63,6 +63,7 @@ struct PickParams {
   double perspK = 0;      // perspektifte piksel başına dünya = perspK * mesafe
   int filter = FILTER_AUTO;
   const uint8_t* pickable = nullptr;  // örnek başına 1/0
+  const float* offsets = nullptr;     // patlatılmış görünüm: örnek başına dünya ötelemesi (xyz)
   bool clip = false;
   double clipPlane[4] = {0, 0, 1, 0};  // n.x + d >= 0 tarafı görünür
 };

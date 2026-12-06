@@ -37,7 +37,7 @@ object NativeCore {
     @JvmStatic external fun textsJson(h: Long): String
     @JvmStatic external fun partBuffer(h: Long, part: Int, which: Int): ByteBuffer?
     @JvmStatic external fun releaseRenderData(h: Long, part: Int)
-    @JvmStatic external fun pick(h: Long, ray: DoubleArray, params: DoubleArray, pickable: BooleanArray?, clip: DoubleArray?): DoubleArray?
+    @JvmStatic external fun pick(h: Long, ray: DoubleArray, params: DoubleArray, pickable: BooleanArray?, clip: DoubleArray?, offsets: FloatArray?): DoubleArray?
     @JvmStatic external fun entityGeometry(h: Long, ent: DoubleArray): FloatArray
     @JvmStatic external fun info(h: Long, ent: DoubleArray): String
     @JvmStatic external fun measure(h: Long, a: DoubleArray, b: DoubleArray): String

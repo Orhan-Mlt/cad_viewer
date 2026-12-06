@@ -121,7 +121,7 @@ JNIEXPORT void JNICALL Java_com_orhan_cadviewer_NativeCore_releaseRenderData(JNI
 // ray: ox,oy,oz,dx,dy,dz ; params: pixelTol, orthoWpp, perspK, filter ; clip: null ya da 4 değer
 JNIEXPORT jdoubleArray JNICALL Java_com_orhan_cadviewer_NativeCore_pick(JNIEnv* env, jclass, jlong h, jdoubleArray ray,
                                                                         jdoubleArray params, jbooleanArray pickable,
-                                                                        jdoubleArray clip) {
+                                                                        jdoubleArray clip, jfloatArray offsets) {
   cad::PickParams pp;
   double r[6], p[4];
   env->GetDoubleArrayRegion(ray, 0, 6, r);
@@ -144,6 +144,12 @@ JNIEXPORT jdoubleArray JNICALL Java_com_orhan_cadviewer_NativeCore_pick(JNIEnv* 
   if (clip && env->GetArrayLength(clip) >= 4) {
     pp.clip = true;
     env->GetDoubleArrayRegion(clip, 0, 4, pp.clipPlane);
+  }
+  std::vector<float> offs;
+  if (offsets && (size_t)env->GetArrayLength(offsets) >= 3 * D(h)->instances().size()) {
+    offs.resize(env->GetArrayLength(offsets));
+    env->GetFloatArrayRegion(offsets, 0, (jsize)offs.size(), offs.data());
+    pp.offsets = offs.data();
   }
   cad::Entity e;
   if (!D(h)->pick(pp, e)) return nullptr;

@@ -94,6 +94,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     private lateinit var measureBar: LinearLayout
     private lateinit var clipBar: LinearLayout
     private lateinit var clipSeek: SeekBar
+    private lateinit var explodeBar: LinearLayout
+    private lateinit var explodeSeek: SeekBar
     private val bottomButtons = HashMap<String, TextView>()
     private val filterButtons = ArrayList<TextView>()
     private val clipAxisButtons = ArrayList<TextView>()
@@ -279,6 +281,26 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         }
         clipBar.addView(clipSeek, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(clipBar, LinearLayout.LayoutParams(-1, -2))
+
+        // Patlatma çubuğu
+        explodeBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.rgb(30, 34, 40)); setPadding(px(10f), px(4f), px(6f), px(4f)); visibility = View.GONE
+        }
+        explodeBar.addView(TextView(this).apply { text = "Patlat"; setTextColor(Color.WHITE); textSize = 13f })
+        explodeSeek = SeekBar(this).apply {
+            max = 100
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                    if (fromUser) currentTab()?.let { it.explode = p / 100.0 * 1.5; pushState() }
+                }
+                override fun onStartTrackingTouch(s: SeekBar?) {}
+                override fun onStopTrackingTouch(s: SeekBar?) {}
+            })
+        }
+        explodeBar.addView(explodeSeek, LinearLayout.LayoutParams(0, -2, 1f))
+        explodeBar.addView(chip("✕") { setExplode(false) })
+        root.addView(explodeBar, LinearLayout.LayoutParams(-1, -2))
 
         // Ölçüm çubuğu
         measureBar = LinearLayout(this).apply {
@@ -640,10 +662,12 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         for ((i, it) in items.withIndex()) pm.menu.add(0, i, i, it.second)
         val ortho = currentTab()?.camera?.ortho == true
         pm.menu.add(0, 100, 100, if (ortho) "✓ Ortografik (paralel) izdüşüm" else "Ortografik (paralel) izdüşüm")
+        pm.menu.add(0, 101, 101, "💥 Patlatılmış görünüm")
         pm.setOnMenuItemClickListener { mi ->
             if (mi.itemId == 100) {
                 currentTab()?.let { it.camera.switchOrtho(!it.camera.ortho); pushState() }
-            } else setView(items[mi.itemId].first)
+            } else if (mi.itemId == 101) setExplode(true)
+            else setView(items[mi.itemId].first)
             true
         }
         pm.show()
@@ -666,7 +690,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         val mask = t.pickableMask()
         val clip = t.clipPlane()
         worker.execute {
-            val r = NativeCore.pick(m.handle, ray, params, mask, clip)
+            val r = NativeCore.pick(m.handle, ray, params, mask, clip, t.explodeOffsets())
             if (r != null) ui.post {
                 if (serial == gestureSerial && currentTab() === t) {
                     pivot = doubleArrayOf(r[3], r[4], r[5])
@@ -739,7 +763,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             // saydam modda dokunma: parçayı net/saydam arasında değiştir (tüm parçalar seçilebilir)
             val all = BooleanArray(m.instances.size) { t.isVisible(it) }
             worker.execute {
-                val r = NativeCore.pick(m.handle, ray, params, all, clip)
+                val r = NativeCore.pick(m.handle, ray, params, all, clip, t.explodeOffsets())
                 ui.post {
                     if (r != null) {
                         val i = r[0].toInt()
@@ -753,7 +777,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
             return
         }
         worker.execute {
-            val r = NativeCore.pick(m.handle, ray, params, mask, clip)
+            val r = NativeCore.pick(m.handle, ray, params, mask, clip, t.explodeOffsets())
             val pick = r?.let { arr ->
                 val geom = NativeCore.entityGeometry(m.handle, arr)
                 val info = JSONObject(NativeCore.info(m.handle, arr))
@@ -847,7 +871,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         val mask = t.pickableMask()
         val clip = t.clipPlane()
         worker.execute {
-            val r = NativeCore.pick(m.handle, ray, params, mask, clip)
+            val r = NativeCore.pick(m.handle, ray, params, mask, clip, t.explodeOffsets())
             ui.post {
                 if (r == null) fitView(true)
                 else {
@@ -867,7 +891,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         val mask = t.pickableMask()
         val clip = t.clipPlane()
         worker.execute {
-            val r = NativeCore.pick(m.handle, ray, params, mask, clip)
+            val r = NativeCore.pick(m.handle, ray, params, mask, clip, t.explodeOffsets())
             ui.post {
                 if (r != null) {
                     val inst = r[0].toInt()
@@ -1010,6 +1034,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     fun switchTab(i: Int) {
         if (i < 0 || i >= tabs.size) return
         tabIndex = i
+        explodeBar.visibility = if (tabs[i].explode > 0) View.VISIBLE else View.GONE
         currentPick = null
         infoCard.visibility = View.GONE
         refreshTabs()
@@ -1124,7 +1149,19 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
 
     private fun toggleGhost() = setGhost(!(currentTab()?.ghost ?: false))
 
+    fun setExplode(on: Boolean) {
+        val t = currentTab() ?: return
+        if (on && measureMode) setMeasureMode(false)
+        explodeBar.visibility = if (on) View.VISIBLE else View.GONE
+        if (on) {
+            if (t.explode <= 0) t.explode = 0.5
+            explodeSeek.progress = (t.explode / 1.5 * 100).toInt()
+        } else t.explode = 0.0
+        pushState()
+    }
+
     fun setMeasureMode(on: Boolean) {
+        if (on && (currentTab()?.explode ?: 0.0) > 0) { setExplode(false); toast("Ölçüm için patlatılmış görünüm kapatıldı") }
         measureMode = on
         measureBar.visibility = if (on) View.VISIBLE else View.GONE
         currentTab()?.pending = null
@@ -1230,7 +1267,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         overlayHighlight = if (hlL != null || hlP != null || pendPts != null) Pair(hlL, concatN(hlP, pendPts)) else null
         renderer.state = FrameState(
             t.camera.copy(), vis, ghost, if (measureMode) -1 else t.selectedInstance,
-            hlF, hlL, hlP, pendPts, t.clipPlane(), showEdges, interacting, loupePos?.clone(),
+            hlF, hlL, hlP, pendPts, t.clipPlane(), showEdges, interacting, loupePos?.clone(), t.explodeOffsets(),
         )
         glView.requestRender()
         overlay.invalidate()
@@ -1404,6 +1441,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     fun testCamera(): Camera? = currentTab()?.camera?.copy()
     fun testTap(x: Float, y: Float) = onTap(x, y)
     fun testClip() = toggleClip()
+    fun testExplode(f: Double) { setExplode(f > 0); currentTab()?.explode = f; pushState() }
     fun testZoom(f: Double) {
         currentTab()?.camera?.zoomAt(f, glView.width / 2f, glView.height / 2f, glView.width, glView.height)
         pushState()

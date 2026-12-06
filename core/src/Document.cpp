@@ -742,7 +742,8 @@ bool Document::pick(const PickParams& pp, Entity& out) const {
     if (pp.pickable && !pp.pickable[i]) continue;
     const PartMesh& M = meshes_[instances_[i].part];
     if (M.idx.empty() && M.edgePos.empty()) continue;
-    gp_Pnt lo = gp_Pnt(pp.origin[0], pp.origin[1], pp.origin[2]).Transformed(d_->inv[i]);
+    const double ox = pp.offsets ? pp.offsets[3 * i] : 0, oy = pp.offsets ? pp.offsets[3 * i + 1] : 0, oz = pp.offsets ? pp.offsets[3 * i + 2] : 0;
+    gp_Pnt lo = gp_Pnt(pp.origin[0] - ox, pp.origin[1] - oy, pp.origin[2] - oz).Transformed(d_->inv[i]);
     gp_Dir ld = gp_Dir(pp.dir[0], pp.dir[1], pp.dir[2]).Transformed(d_->inv[i]);
     double o[3] = {lo.X(), lo.Y(), lo.Z()}, d[3] = {ld.X(), ld.Y(), ld.Z()};
     // AABB testi (tolerans payıyla)
@@ -793,7 +794,8 @@ bool Document::pick(const PickParams& pp, Entity& out) const {
     for (int i = 0; i < ni; ++i) {
       if (pp.pickable && !pp.pickable[i]) continue;
       const PartMesh& M = meshes_[instances_[i].part];
-      gp_Pnt lo = gp_Pnt(pp.origin[0], pp.origin[1], pp.origin[2]).Transformed(d_->inv[i]);
+      const double ox = pp.offsets ? pp.offsets[3 * i] : 0, oy = pp.offsets ? pp.offsets[3 * i + 1] : 0, oz = pp.offsets ? pp.offsets[3 * i + 2] : 0;
+      gp_Pnt lo = gp_Pnt(pp.origin[0] - ox, pp.origin[1] - oy, pp.origin[2] - oz).Transformed(d_->inv[i]);
       gp_Dir ld = gp_Dir(pp.dir[0], pp.dir[1], pp.dir[2]).Transformed(d_->inv[i]);
       double o[3] = {lo.X(), lo.Y(), lo.Z()}, d[3] = {ld.X(), ld.Y(), ld.Z()};
       // hızlı AABB eleme
@@ -837,7 +839,7 @@ bool Document::pick(const PickParams& pp, Entity& out) const {
               vCand.type = type;
               vCand.index = idxMap ? (*idxMap)[k / 3] : (int)(k / 3) + 1;
               gp_Pnt w = gp_Pnt(p[0], p[1], p[2]).Transformed(d_->trsf[i]);
-              vCand.p[0] = w.X(); vCand.p[1] = w.Y(); vCand.p[2] = w.Z();
+              vCand.p[0] = w.X() + ox; vCand.p[1] = w.Y() + oy; vCand.p[2] = w.Z() + oz;
             }
           }
         };
@@ -859,7 +861,7 @@ bool Document::pick(const PickParams& pp, Entity& out) const {
             eCand.type = ENT_EDGE;
             eCand.index = M.segEdge[s];
             gp_Pnt w = gp_Pnt(q[0], q[1], q[2]).Transformed(d_->trsf[i]);
-            eCand.p[0] = w.X(); eCand.p[1] = w.Y(); eCand.p[2] = w.Z();
+            eCand.p[0] = w.X() + ox; eCand.p[1] = w.Y() + oy; eCand.p[2] = w.Z() + oz;
           }
         }
       }

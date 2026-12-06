@@ -240,7 +240,11 @@ class ViewerTest {
         inst.runOnMainSync { act.testClip() }
         shot("085_kesit")
         inst.runOnMainSync { act.testClip() }
-        // 8) görünümler
+        // 8) patlatılmış görünüm + seçim
+        inst.runOnMainSync { act.testExplode(1.0) }
+        shot("086_patlatilmis")
+        inst.runOnMainSync { act.testExplode(0.0) }
+        // 9) görünümler
         inst.runOnMainSync { act.setView("top") }
         shot("09_ust_gorunum")
         inst.runOnMainSync { act.setView("iso") }
