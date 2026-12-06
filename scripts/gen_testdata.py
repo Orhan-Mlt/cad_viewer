@@ -93,3 +93,42 @@ st.AddComponent(top, sub, loc(40, 40, 10))
 st.AddComponent(top, sub, loc(85, 40, 10))
 st.UpdateAssemblies()
 write(doc, os.path.join(OUT, "montaj_test.step"))
+
+# 3) Büyük montaj (performans testi): 5 çeşit parça, 20x20 = 400 örnek
+from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+from OCP.TopExp import TopExp_Explorer
+from OCP.TopAbs import TopAbs_EDGE
+from OCP.TopoDS import TopoDS
+
+def fileted(dx, dy, dz, r, hole):
+    b = BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), dx, dy, dz).Shape()
+    f = BRepFilletAPI_MakeFillet(b)
+    ex = TopExp_Explorer(b, TopAbs_EDGE)
+    while ex.More():
+        f.Add(r, TopoDS.Edge_s(ex.Current()))
+        ex.Next()
+    b = f.Shape()
+    if hole:
+        cyl = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(dx / 2, dy / 2, -1), gp_Dir(0, 0, 1)), hole, dz + 2).Shape()
+        b = BRepAlgoAPI_Cut(b, cyl).Shape()
+    return b
+
+doc, st, ct = new_doc()
+kinds = []
+for i, (dx, dy, dz, r, h, col) in enumerate([(30, 20, 10, 1.5, 4, (0.7, 0.3, 0.3)), (20, 20, 20, 2, 6, (0.3, 0.6, 0.3)),
+                                            (40, 10, 8, 1, 2.5, (0.3, 0.4, 0.8)), (15, 15, 30, 1.2, 3, (0.8, 0.7, 0.2)),
+                                            (25, 25, 5, 0.8, 8, (0.6, 0.6, 0.65))]):
+    lab = st.AddShape(fileted(dx, dy, dz, r, h), False)
+    name(lab, f"Parca_{i + 1}")
+    ct.SetColor(lab, rgb(*col), XCAFDoc_ColorSurf)
+    kinds.append(lab)
+top = st.NewShape()
+name(top, "Buyuk_Montaj")
+for gx in range(20):
+    row = st.NewShape()
+    name(row, f"Sira_{gx + 1}")
+    for gy in range(20):
+        st.AddComponent(row, kinds[(gx + gy) % 5], loc(0, gy * 50, 0))
+    st.AddComponent(top, row, loc(gx * 50, 0, 0))
+st.UpdateAssemblies()
+write(doc, os.path.join(OUT, "buyuk_montaj.step"))

@@ -372,16 +372,36 @@ class ViewerTest {
     }
 
     @Test
+    fun t7_onbellek() {
+        MainActivity.cacheMinMs = 0
+        try {
+            val f = asset("buyuk_montaj.step")
+            val a1 = launch(f)
+            val n1 = a1.model!!.nodes.size
+            assertTrue(!a1.model!!.stats.optBoolean("fromCache"))
+            val a2 = launch(f)
+            log("önbellekten: ${a2.model!!.stats}")
+            assertTrue("Önbellekten açılmadı", a2.model!!.stats.optBoolean("fromCache"))
+            assertEquals(n1, a2.model!!.nodes.size)
+            shot("40_onbellekten_acildi")
+        } finally {
+            MainActivity.cacheMinMs = 2500
+        }
+    }
+
+    @Test
     fun t3_performansBuyukMontaj() {
-        // Emülatörde orta boy bir montajın yükleme süresi ve döndürme akıcılığı
-        val act = launch(asset("montaj_test.step"))
+        // 400 parçalık montaj: yükleme süresi ve döndürme akıcılığı
+        val act = launch(asset("buyuk_montaj.step"))
+        shot("16_buyuk_montaj")
         val w = act.glView.width.toFloat(); val h = act.glView.height.toFloat()
         val f0 = act.glView.renderer.frameCount
         val t0 = SystemClock.uptimeMillis()
         drag1(act, w * 0.2f, h * 0.5f, w * 0.8f, h * 0.6f, steps = 60)
         val dt = SystemClock.uptimeMillis() - t0
         val frames = act.glView.renderer.frameCount - f0
-        log("döndürme: $frames kare / $dt ms")
+        log("döndürme (400 parça, ${act.model!!.stats.optLong("triangles")} üçgen): $frames kare / $dt ms = ${frames * 1000 / maxOf(1, dt)} fps")
+        shot("17_buyuk_montaj_dondurulmus")
         assertTrue(frames > 10)
         assertTrue(abs(dt) < 20000)
     }

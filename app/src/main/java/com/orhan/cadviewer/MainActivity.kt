@@ -42,6 +42,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
 
     companion object {
         const val EXTRA_PATH = "com.orhan.cadviewer.PATH"
+        /** Bu süreden uzun süren ilk açılışlar önbelleğe kaydedilir (testte değiştirilebilir) */
+        @JvmStatic var cacheMinMs = 2500L
         private const val REQ_OPEN = 41
         private const val TAG = "CadViewer"
     }
@@ -489,7 +491,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
                     m.loadMs = System.currentTimeMillis() - t0
                     newModel = m
                     // Uzun süren ilk açılışlarda önbelleğe kaydet (normaller GPU'ya gitmeden önce)
-                    if (!cached && cacheFile != null && m.loadMs > 2500) {
+                    if (!cached && cacheFile != null && m.loadMs > cacheMinMs) {
                         val est = m.instances.size * 64L + m.parts.sumOf { it.vertexCount * 28L + it.triCount * 16L + it.segCount * 28L } * 2
                         if (cache.canSave(est)) {
                             val ts = System.currentTimeMillis()
