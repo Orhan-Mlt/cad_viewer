@@ -63,9 +63,10 @@ class CadModel(val handle: Long, val fileName: String) {
         }
     }
 
-    // örnek -> dünya sınır kutusu
+    // örnek -> dünya sınır kutusu ve küre (görüş alanı elemesi için)
     lateinit var instMin: Array<DoubleArray>
     lateinit var instMax: Array<DoubleArray>
+    lateinit var instSphere: FloatArray  // cx, cy, cz, r
     val totalSegments: Long get() = instances.sumOf { parts[it.part].segCount.toLong() }
     val totalTriangles: Long get() = instances.sumOf { parts[it.part].triCount.toLong() }
 
@@ -115,6 +116,15 @@ class CadModel(val handle: Long, val fileName: String) {
                 }
             }
             instMin[i] = mn; instMax[i] = mx
+        }
+        instSphere = FloatArray(instances.size * 4)
+        for (i in instances.indices) {
+            val mn = instMin[i]; val mx = instMax[i]
+            instSphere[4 * i] = ((mn[0] + mx[0]) / 2).toFloat()
+            instSphere[4 * i + 1] = ((mn[1] + mx[1]) / 2).toFloat()
+            instSphere[4 * i + 2] = ((mn[2] + mx[2]) / 2).toFloat()
+            val dx = mx[0] - mn[0]; val dy = mx[1] - mn[1]; val dz = mx[2] - mn[2]
+            instSphere[4 * i + 3] = (sqrt(dx * dx + dy * dy + dz * dz) / 2).toFloat()
         }
     }
 

@@ -41,6 +41,7 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
     @Volatile var captureCallback: ((Bitmap) -> Unit)? = null
     @Volatile var frameCount = 0L
     @Volatile var framesSinceUpload = 0L
+    @Volatile var lastDrawn = 0
 
     private var model: CadModel? = null
     private var pendingModel: CadModel? = null
@@ -220,8 +221,8 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
     private fun drawModel(m: CadModel, st: FrameState, lens: FloatArray?) {
         val cam = st.cam
         // yakın/uzak düzlemler
-        val vis = (0 until m.instances.size).filter { st.visible[it] }
-        val b = m.bounds(vis.ifEmpty { m.instances.indices.toList() }) ?: return
+        val vis0 = (0 until m.instances.size).filter { st.visible[it] }
+        val b = m.bounds(vis0.ifEmpty { m.instances.indices.toList() }) ?: return
         val c = doubleArrayOf((b.first[0] + b.second[0]) / 2, (b.first[1] + b.second[1]) / 2, (b.first[2] + b.second[2]) / 2)
         val r = max(1e-6, V.len(V.sub(b.second, b.first)) / 2)
         val dc = -V.dot(V.sub(c, cam.eye), cam.back)
@@ -242,6 +243,28 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
             android.opengl.Matrix.multiplyMM(tmp, 0, lens, 0, vp, 0)
             System.arraycopy(tmp, 0, vp, 0, 16)
         }
+
+        // Görüş alanı dışındaki parçaları ele (Gribb-Hartmann düzlemleri)
+        val planes = FloatArray(24)
+        for (p in 0 until 6) {
+            val row = p / 2
+            val sgn = if (p % 2 == 0) 1f else -1f
+            var a = vp[3] + sgn * vp[row]; var b = vp[7] + sgn * vp[4 + row]
+            var c = vp[11] + sgn * vp[8 + row]; var dd = vp[15] + sgn * vp[12 + row]
+            val l = sqrt(a * a + b * b + c * c).coerceAtLeast(1e-20f)
+            a /= l; b /= l; c /= l; dd /= l
+            planes[4 * p] = a; planes[4 * p + 1] = b; planes[4 * p + 2] = c; planes[4 * p + 3] = dd
+        }
+        val sph = m.instSphere
+        val vis = vis0.filter { i ->
+            val cx = sph[4 * i]; val cy = sph[4 * i + 1]; val cz = sph[4 * i + 2]; val r = sph[4 * i + 3]
+            var inside = true
+            for (p in 0 until 6) {
+                if (planes[4 * p] * cx + planes[4 * p + 1] * cy + planes[4 * p + 2] * cz + planes[4 * p + 3] < -r) { inside = false; break }
+            }
+            inside
+        }
+        lastDrawn = vis.size
 
         glEnable(GL_DEPTH_TEST)
         glDepthFunc(GL_LEQUAL)

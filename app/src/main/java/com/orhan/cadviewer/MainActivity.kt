@@ -1384,4 +1384,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     fun testProject(p: DoubleArray): FloatArray? = currentTab()?.camera?.project(p, glView.width, glView.height)
     fun testCamera(): Camera? = currentTab()?.camera?.copy()
     fun testTap(x: Float, y: Float) = onTap(x, y)
+    fun testZoom(f: Double) {
+        currentTab()?.camera?.zoomAt(f, glView.width / 2f, glView.height / 2f, glView.width, glView.height)
+        pushState()
+    }
 }
