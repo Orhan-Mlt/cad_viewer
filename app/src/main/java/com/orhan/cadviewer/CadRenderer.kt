@@ -27,6 +27,7 @@ class FrameState(
     val clip: DoubleArray?,
     val showEdges: Boolean,
     val interacting: Boolean,
+    val loupe: FloatArray? = null,     // büyüteç: parmak konumu (piksel)
 )
 
 class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Renderer {
@@ -182,7 +183,32 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
 
         val m = model
         val st = state
-        if (m != null && st != null && parts.size == m.parts.size) drawModel(m, st)
+        if (m != null && st != null && parts.size == m.parts.size) {
+            drawModel(m, st, null)
+            val lp = st.loupe
+            if (lp != null) {
+                val r = loupeRect(width, height, lp[0], lp[1])
+                val glY = height - r[1] - r[3]
+                glEnable(GL_SCISSOR_TEST)
+                glScissor(r[0], glY, r[2], r[3])
+                glViewport(r[0], glY, r[2], r[3])
+                glClearColor(0.16f, 0.17f, 0.2f, 1f)
+                glDepthMask(true)
+                glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
+                // parmak konumunu (NDC) merkeze alıp LOUPE_ZOOM kat büyüt; görüntü oranını koru
+                val fx = 2f * lp[0] / width - 1f
+                val fy = 1f - 2f * lp[1] / height
+                val k = LOUPE_ZOOM
+                val sx = k * width.toFloat() / r[2]
+                val sy = k * height.toFloat() / r[3]
+                val l = FloatArray(16)
+                l[0] = sx; l[5] = sy; l[10] = 1f; l[15] = 1f
+                l[12] = -sx * fx; l[13] = -sy * fy
+                drawModel(m, st, l)
+                glDisable(GL_SCISSOR_TEST)
+                glViewport(0, 0, width, height)
+            }
+        }
 
         val cb = captureCallback
         if (cb != null) {
@@ -191,7 +217,7 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
         }
     }
 
-    private fun drawModel(m: CadModel, st: FrameState) {
+    private fun drawModel(m: CadModel, st: FrameState, lens: FloatArray?) {
         val cam = st.cam
         // yakın/uzak düzlemler
         val vis = (0 until m.instances.size).filter { st.visible[it] }
@@ -211,6 +237,11 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
         cam.viewMatrix(view)
         cam.projMatrix(proj, width.toDouble() / height, near, far)
         android.opengl.Matrix.multiplyMM(vp, 0, proj, 0, view, 0)
+        if (lens != null) {
+            val tmp = FloatArray(16)
+            android.opengl.Matrix.multiplyMM(tmp, 0, lens, 0, vp, 0)
+            System.arraycopy(tmp, 0, vp, 0, 16)
+        }
 
         glEnable(GL_DEPTH_TEST)
         glDepthFunc(GL_LEQUAL)
@@ -399,6 +430,17 @@ class CadRenderer(private val onUploaded: (CadModel) -> Unit) : GLSurfaceView.Re
 
     companion object {
         private val EMPTY = CadModel(0, "")
+        const val LOUPE_ZOOM = 3f
+
+        /** Büyüteç penceresi [x, y, w, h] (ekran pikseli, üstten). Parmağı kapatmayacak köşeye yerleşir. */
+        fun loupeRect(w: Int, h: Int, fx: Float, fy: Float): IntArray {
+            val size = (minOf(w, h) * 0.42f).toInt()
+            val margin = (minOf(w, h) * 0.03f).toInt()
+            val left = fx > w / 2f
+            val x = if (left) margin else w - size - margin
+            val y = if (fy < size + 2 * margin) h - size - margin else margin
+            return intArrayOf(x, y, size, size)
+        }
 
         const val MESH_VS = """#version 300 es
 layout(location=0) in vec3 aPos;

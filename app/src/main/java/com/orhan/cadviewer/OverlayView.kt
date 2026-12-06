@@ -11,6 +11,9 @@ import android.view.View
 class OverlayView(context: Context) : View(context) {
 
     var tabProvider: (() -> ViewerTab?)? = null
+    var loupeProvider: (() -> FloatArray?)? = null
+    private val loupeFrame = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 154, 60); style = Paint.Style.STROKE; strokeWidth = 3f }
+    private val cross = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 230, 80); strokeWidth = 2f }
     private val d = resources.displayMetrics.density
 
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 196, 60); strokeWidth = 2.2f * d }
@@ -49,6 +52,18 @@ class OverlayView(context: Context) : View(context) {
             label(canvas, "${i + 1}: ${m.label}", lx, ly)
         }
         drawAxes(canvas, cam)
+        val lp = loupeProvider?.invoke()
+        if (lp != null) {
+            val r = CadRenderer.loupeRect(w, h, lp[0], lp[1])
+            val cx = r[0] + r[2] / 2f; val cy = r[1] + r[3] / 2f
+            canvas.drawRect(r[0].toFloat(), r[1].toFloat(), (r[0] + r[2]).toFloat(), (r[1] + r[3]).toFloat(), loupeFrame)
+            val g = 10 * d
+            canvas.drawLine(cx - 3 * g, cy, cx - g, cy, cross); canvas.drawLine(cx + g, cy, cx + 3 * g, cy, cross)
+            canvas.drawLine(cx, cy - 3 * g, cx, cy - g, cross); canvas.drawLine(cx, cy + g, cx, cy + 3 * g, cross)
+            canvas.drawCircle(cx, cy, 2.5f * d, cross)
+            // parmak konumunu da işaretle
+            canvas.drawCircle(lp[0], lp[1], 26 * d, loupeFrame)
+        }
     }
 
     private val dxfText = Paint(Paint.ANTI_ALIAS_FLAG)

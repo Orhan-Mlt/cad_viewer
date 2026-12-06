@@ -30,7 +30,12 @@ class CadGLView(context: Context, val renderer: CadRenderer) : GLSurfaceView(con
         fun onTap(x: Float, y: Float)
         fun onDoubleTap(x: Float, y: Float)
         fun onLongPress(x: Float, y: Float)
+        fun onLoupe(x: Float, y: Float)
+        fun onLoupeEnd(x: Float, y: Float)
     }
+
+    /** true dönerse uzun basma büyüteç açar (ölçüm modu) */
+    var loupeEnabled: () -> Boolean = { false }
 
     var listener: Listener? = null
     var rollEnabled = false
@@ -55,7 +60,12 @@ class CadGLView(context: Context, val renderer: CadRenderer) : GLSurfaceView(con
             listener?.onDoubleTap(e.x, e.y); return true
         }
         override fun onLongPress(e: MotionEvent) {
-            if (mode == 0) listener?.onLongPress(e.x, e.y)
+            if (mode != 0) return
+            if (loupeEnabled()) {
+                mode = 4
+                started = true
+                listener?.onLoupe(e.x, e.y)
+            } else listener?.onLongPress(e.x, e.y)
         }
     })
 
@@ -69,7 +79,7 @@ class CadGLView(context: Context, val renderer: CadRenderer) : GLSurfaceView(con
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (mode != 2 && mode != 3) detector.onTouchEvent(e)
+        if (mode != 2 && mode != 3 && mode != 4) detector.onTouchEvent(e)
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 mode = 0
@@ -87,7 +97,9 @@ class CadGLView(context: Context, val renderer: CadRenderer) : GLSurfaceView(con
                 }
             }
             MotionEvent.ACTION_MOVE -> {
-                if (mode == 0 && e.pointerCount == 1) {
+                if (mode == 4) {
+                    listener?.onLoupe(e.x, e.y)
+                } else if (mode == 0 && e.pointerCount == 1) {
                     if (hypot(e.x - downX, e.y - downY) > slop) {
                         mode = 1
                         started = true
@@ -122,6 +134,12 @@ class CadGLView(context: Context, val renderer: CadRenderer) : GLSurfaceView(con
                 if (mode == 2) mode = 3
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (mode == 4) {
+                    if (e.actionMasked == MotionEvent.ACTION_UP) listener?.onLoupeEnd(e.x, e.y) else listener?.onLoupeEnd(-1f, -1f)
+                    mode = 0
+                    started = false
+                    return true
+                }
                 if (started) listener?.onGestureEnd()
                 mode = 0
                 started = false

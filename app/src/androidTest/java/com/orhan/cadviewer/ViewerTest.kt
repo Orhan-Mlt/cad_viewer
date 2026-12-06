@@ -341,6 +341,37 @@ class ViewerTest {
     }
 
     @Test
+    fun t6_buyutecIleSecim() {
+        val act = launch(asset("blok_delikli.step"))
+        inst.runOnMainSync { act.setView("front"); act.setMeasureMode(true); act.setFilter(NativeCore.FILTER_VERTEX) }
+        SystemClock.sleep(300)
+        var v: FloatArray? = null
+        inst.runOnMainSync { v = act.testProject(doubleArrayOf(20.0, 15.0, 10.0)) }
+        // parmağı köşenin biraz uzağına bas, basılı tutarak köşeye kaydır, bırak
+        val a = screenOf(act, v!![0] - 60, v!![1] + 60)
+        val b = screenOf(act, v!![0], v!![1])
+        val down = SystemClock.uptimeMillis()
+        inject(event(down, MotionEvent.ACTION_DOWN, listOf(a)))
+        SystemClock.sleep(900)  // uzun basma -> büyüteç
+        for (i in 1..15) {
+            val t = i / 15f
+            inject(event(down, MotionEvent.ACTION_MOVE, listOf(floatArrayOf(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))))
+            SystemClock.sleep(20)
+        }
+        SystemClock.sleep(400)
+        shot("14_buyutec")
+        inject(event(down, MotionEvent.ACTION_UP, listOf(b)))
+        waitFor(5000) { act.lastInfoJson?.contains("vertex") == true }
+        val j = JSONObject(act.lastInfoJson!!)
+        log("büyüteç seçimi: $j")
+        val p = j.getJSONArray("point")
+        assertEquals(20.0, p.getDouble(0), 1e-9)
+        assertEquals(15.0, p.getDouble(1), 1e-9)
+        assertEquals(10.0, p.getDouble(2), 1e-9)
+        shot("15_buyutec_secildi")
+    }
+
+    @Test
     fun t3_performansBuyukMontaj() {
         // Emülatörde orta boy bir montajın yükleme süresi ve döndürme akıcılığı
         val act = launch(asset("montaj_test.step"))

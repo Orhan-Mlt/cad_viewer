@@ -61,6 +61,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
     var filter = NativeCore.FILTER_AUTO; private set
     private var currentPick: Pick? = null
     private var interacting = false
+    private var loupePos: FloatArray? = null
     private var pivot = doubleArrayOf(0.0, 0.0, 0.0)
     private var gestureSerial = 0
     var lastInfoJson: String? = null; private set
@@ -200,6 +201,8 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         content.addView(glView, FrameLayout.LayoutParams(-1, -1))
         overlay = OverlayView(this)
         overlay.tabProvider = { currentTab() }
+        overlay.loupeProvider = { loupePos }
+        glView.loupeEnabled = { measureMode }
         content.addView(overlay, FrameLayout.LayoutParams(-1, -1))
 
         emptyView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(px(24f), px(24f), px(24f), px(24f)) }
@@ -682,6 +685,17 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         pushState()
     }
 
+    override fun onLoupe(x: Float, y: Float) {
+        loupePos = floatArrayOf(x, y)
+        pushState()
+    }
+
+    override fun onLoupeEnd(x: Float, y: Float) {
+        loupePos = null
+        pushState()
+        if (x >= 0) onTap(x, y)
+    }
+
     override fun onGestureEnd() {
         if (interacting) { interacting = false; pushState() }
     }
@@ -1089,7 +1103,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         currentTab()?.pending = null
         currentPick = null
         if (on) {
-            showInfo("Ölçüm modu", "Bir köşe, kenar, daire ya da yüzeye dokunun.\n• Tek seçim: çap, yarıçap, uzunluk, alan\n• İki seçim: mesafe, ΔX/ΔY/ΔZ, açı\nFiltre ile sadece nokta, kenar veya yüzey seçebilirsiniz.", emptyList())
+            showInfo("Ölçüm modu", "Bir köşe, kenar, daire ya da yüzeye dokunun.\n• Tek seçim: çap, yarıçap, uzunluk, alan\n• İki seçim: mesafe, ΔX/ΔY/ΔZ, açı\n• Hassas seçim: parmağınızı basılı tutun, büyüteçte artıyı noktaya getirip bırakın.\nFiltre ile sadece nokta, kenar veya yüzey seçebilirsiniz.", emptyList())
         } else infoCard.visibility = View.GONE
         updateButtons()
         pushState()
@@ -1188,7 +1202,7 @@ class MainActivity : Activity(), CadGLView.Listener, TreePanel.Host {
         }
         renderer.state = FrameState(
             t.camera.copy(), vis, ghost, if (measureMode) -1 else t.selectedInstance,
-            hlF, hlL, hlP, pendPts, t.clipPlane(), showEdges, interacting,
+            hlF, hlL, hlP, pendPts, t.clipPlane(), showEdges, interacting, loupePos?.clone(),
         )
         glView.requestRender()
         overlay.invalidate()
