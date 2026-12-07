@@ -94,8 +94,9 @@ jobs:
       - name: Çekirdeği derle
         run: |
           sudo apt-get install -y ninja-build >/dev/null
-          emcmake cmake -G Ninja -S web/native -B build-wasm -DCMAKE_BUILD_TYPE=Release -DOCCT_ROOT="$PWD/occt-wasm" -DDWG_ROOT="$PWD/dwg-wasm" -DLINK_OPT=-O0
-          cmake --build build-wasm
+          cfg() { rm -rf build-wasm; emcmake cmake -G Ninja -S web/native -B build-wasm -DCMAKE_BUILD_TYPE=Release -DOCCT_ROOT="$PWD/occt-wasm" -DDWG_ROOT="$PWD/dwg-wasm" "$@" > /dev/null; }
+          if cfg -DLINK_OPT=-O2 && cmake --build build-wasm; then echo "BAĞLAMA: -O2"
+          else cfg -DLINK_OPT=-O0 && cmake --build build-wasm && echo "BAĞLAMA: -O0 (yedek)"; fi
           ls -la build-wasm/cadcore.*
           mkdir -p dist
           cp -r web/* dist/
