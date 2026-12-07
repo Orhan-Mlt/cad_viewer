@@ -94,8 +94,13 @@ jobs:
       - name: Çekirdeği derle
         run: |
           sudo apt-get install -y ninja-build >/dev/null
-          emcmake cmake -G Ninja -S web/native -B build-wasm -DCMAKE_BUILD_TYPE=Release -DOCCT_ROOT="$PWD/occt-wasm" -DDWG_ROOT="$PWD/dwg-wasm"
-          cmake --build build-wasm
+          build() { rm -rf build-wasm; emcmake cmake -G Ninja -S web/native -B build-wasm -DCMAKE_BUILD_TYPE=Release -DOCCT_ROOT="$PWD/occt-wasm" "$@" > cfg.log && cmake --build build-wasm 2>&1 | tail -5; test -f build-wasm/cadcore.wasm; }
+          if build -DDWG_ROOT="$PWD/dwg-wasm"; then echo "VARYANT: dwg+O2"
+          elif build -DDWG_ROOT="$PWD/dwg-wasm" -DLINK_OPT=-O0; then echo "VARYANT: dwg+O0"
+          elif build -DLINK_OPT=-O2; then echo "VARYANT: dwgsiz+O2"
+          elif build -DLINK_OPT=-O0; then echo "VARYANT: dwgsiz+O0"
+          else echo "HİÇBİR VARYANT DERLENMEDİ"; exit 1; fi
+          ls -la build-wasm/cadcore.*
           mkdir -p dist
           cp -r web/* dist/
           rm -rf dist/native dist/tests

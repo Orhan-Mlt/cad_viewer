@@ -22,8 +22,9 @@ set_target_properties(cadweb PROPERTIES OUTPUT_NAME cadcore)
 target_compile_options(cadweb PRIVATE -O2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm)
 target_link_libraries(cadweb PRIVATE cadcore)
 cadcore_link_occt(cadweb)
+set(LINK_OPT "-O2" CACHE STRING "bağlama optimizasyon düzeyi")
 target_link_options(cadweb PRIVATE
-  -O2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm
+  ${LINK_OPT} -fwasm-exceptions -sSUPPORT_LONGJMP=wasm
   -sMODULARIZE=1 -sEXPORT_NAME=CadCore -sENVIRONMENT=worker
   -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=4GB
   -sSTACK_SIZE=8MB -sWASM_BIGINT=1
