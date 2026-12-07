@@ -17,11 +17,12 @@ endif()
 
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../core" "${CMAKE_BINARY_DIR}/cadcore")
 
-add_executable(cadcore bindings.cpp)
-target_compile_options(cadcore PRIVATE -O2 -fwasm-exceptions)
-target_link_libraries(cadcore PRIVATE cadcore)
-cadcore_link_occt(cadcore)
-target_link_options(cadcore PRIVATE
+add_executable(cadweb bindings.cpp)
+set_target_properties(cadweb PROPERTIES OUTPUT_NAME cadcore)
+target_compile_options(cadweb PRIVATE -O2 -fwasm-exceptions)
+target_link_libraries(cadweb PRIVATE cadcore)
+cadcore_link_occt(cadweb)
+target_link_options(cadweb PRIVATE
   -O2 -fwasm-exceptions
   -sMODULARIZE=1 -sEXPORT_NAME=CadCore -sENVIRONMENT=worker
   -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=4GB
