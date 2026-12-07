@@ -45,6 +45,10 @@ if [ "$TARGET" = "android" ]; then
   cmake -S "$WORK/src" -B "$BUILD" "${COMMON[@]}" \
     -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static
+elif [ "$TARGET" = "wasm" ]; then
+  emcmake cmake -S "$WORK/src" -B "$BUILD" "${COMMON[@]}" \
+    "-DCMAKE_CXX_FLAGS=-fwasm-exceptions -ffunction-sections -fdata-sections -w" \
+    "-DCMAKE_C_FLAGS=-ffunction-sections -fdata-sections -w"
 else
   cmake -S "$WORK/src" -B "$BUILD" "${COMMON[@]}" -DCMAKE_POSITION_INDEPENDENT_CODE=ON
 fi

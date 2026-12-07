@@ -1,0 +1,135 @@
+name: Web sürümü
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'core/**'
+      - 'testdata/**'
+      - 'scripts/build_occt.sh'
+      - 'scripts/build_libredwg.sh'
+      - '.github/workflows/web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  EMSDK_VERSION: "3.1.74"
+
+jobs:
+  occt-wasm:
+    name: OCCT (WebAssembly)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: occt-wasm
+          key: occt-7.8.1-wasm-${{ env.EMSDK_VERSION }}-${{ hashFiles('scripts/build_occt.sh') }}
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y ninja-build >/dev/null
+          bash scripts/build_occt.sh wasm - - "$PWD/occt-wasm"
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: occt-wasm
+          key: occt-7.8.1-wasm-${{ env.EMSDK_VERSION }}-${{ hashFiles('scripts/build_occt.sh') }}
+
+  dwg-wasm:
+    name: LibreDWG (WebAssembly)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: dwg-wasm
+          key: dwg-0.13.3-wasm-${{ env.EMSDK_VERSION }}-${{ hashFiles('scripts/build_libredwg.sh') }}
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: bash scripts/build_libredwg.sh wasm - - "$PWD/dwg-wasm"
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: dwg-wasm
+          key: dwg-0.13.3-wasm-${{ env.EMSDK_VERSION }}-${{ hashFiles('scripts/build_libredwg.sh') }}
+
+  web:
+    name: Web derle, test et, yayınla
+    needs: [occt-wasm, dwg-wasm]
+    if: always() && needs.occt-wasm.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: occt-wasm
+          key: occt-7.8.1-wasm-${{ env.EMSDK_VERSION }}-${{ hashFiles('scripts/build_occt.sh') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: dwg-wasm
+          key: dwg-0.13.3-wasm-${{ env.EMSDK_VERSION }}-${{ hashFiles('scripts/build_libredwg.sh') }}
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+      - name: Çekirdeği derle
+        run: |
+          sudo apt-get install -y ninja-build >/dev/null
+          emcmake cmake -G Ninja -S web/native -B build-wasm -DCMAKE_BUILD_TYPE=Release -DOCCT_ROOT="$PWD/occt-wasm" -DDWG_ROOT="$PWD/dwg-wasm"
+          cmake --build build-wasm
+          mkdir -p dist
+          cp -r web/* dist/
+          rm -rf dist/native dist/tests
+          cp build-wasm/cadcore.js build-wasm/cadcore.wasm dist/
+          echo "${{ github.run_number }}" > dist/version.txt
+          ls -la dist
+      - name: Tarayıcı testleri
+        id: tests
+        continue-on-error: true
+        run: |
+          if [ -f web/tests/run.mjs ]; then
+            cd web/tests && npm install --no-audit --no-fund playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+            node run.mjs "$GITHUB_WORKSPACE/dist" "$GITHUB_WORKSPACE/testdata" "$GITHUB_WORKSPACE/web-shots"
+          else
+            echo "test yok"; exit 1
+          fi
+      - name: Derlemeyi ve ekran görüntülerini ci-web dalına gönder
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p pub && cp -r dist pub/ && [ -d web-shots ] && cp -r web-shots pub/ || true
+          cd pub
+          git init -q && git checkout -q -b ci-web && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Web #${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ci-web
+      - name: Cloudflare Pages'e yayınla
+        if: steps.tests.outcome == 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@3 pages project create cad-goruntuleyici --production-branch=main || true
+          npx --yes wrangler@3 pages deploy dist --project-name=cad-goruntuleyici --branch=main --commit-dirty=true
+      - name: Sonuç
+        if: steps.tests.outcome != 'success'
+        run: echo "Testler başarısız ya da yok; yayınlanmadı" && exit 1

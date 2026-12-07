@@ -74,6 +74,7 @@ class Document {
   ~Document();
 
   static void setTempDir(const std::string& dir);  // DWG dönüşümü için geçici klasör
+  static void (*progressHook)(int phase, double progress);  // tek iş parçacıklı ortamlar (WebAssembly) için
   static bool hasDwg();
 
   // Engelleyen çağrı. Arka plan iş parçacığında çağırın.

@@ -129,6 +129,7 @@ class ProgressBridge : public Message_ProgressIndicator {
   Standard_Boolean UserBreak() override { return cancel_.load(); }
   void Show(const Message_ProgressScope&, const Standard_Boolean) override {
     out_ = a_ + (b_ - a_) * GetPosition();
+    if (Document::progressHook) Document::progressHook(1, out_);
   }
 
  private:
@@ -205,6 +206,7 @@ inline void raySeg(const double o[3], const double d[3], const float* a, const f
 namespace cad {
 
 static std::string g_tempDir = "/tmp";
+void (*Document::progressHook)(int, double) = nullptr;
 void Document::setTempDir(const std::string& dir) { g_tempDir = dir; }
 
 #ifdef CADCORE_HAVE_DWG
@@ -307,6 +309,7 @@ bool Document::load(const std::string& path) {
     double t1 = nowSec();
     timeRead = t1 - t0;
     phase_ = 1;
+    if (progressHook) progressHook(1, 0);
     progress_ = 0.0;
     Handle(ProgressBridge) pi = new ProgressBridge(progress_, cancel_, 0.0, 1.0);
     bool ok = reader.Transfer(doc, pi->Start());
@@ -439,6 +442,7 @@ bool Document::load(const std::string& path) {
 bool Document::buildMeshes() {
   // --- Mesh ---
   phase_ = 2;
+  if (progressHook) progressHook(2, 0);
   progress_ = 0;
   double tm0 = nowSec();
   const int np = (int)d_->parts.size();
@@ -609,8 +613,13 @@ bool Document::buildMeshes() {
     progress_ = (double)dn / np;
   };
 
+#ifdef __EMSCRIPTEN__
+  for (int i = 0; i < np; ++i) { meshOne(i, false); if (progressHook) progressHook(2, progress_); }
+  if (false) {
+#else
   unsigned hw = std::max(1u, std::thread::hardware_concurrency());
   if (np >= (int)hw) {
+#endif
     OSD_Parallel::For(0, np, [&](int i) { meshOne(i, false); });
   } else {
     for (int i = 0; i < np; ++i) meshOne(i, true);

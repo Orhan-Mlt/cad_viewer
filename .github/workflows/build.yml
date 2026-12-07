@@ -3,7 +3,7 @@ name: Derle ve Test Et
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', 'README.md']
+    paths-ignore: ['docs/**', 'README.md', 'web/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:

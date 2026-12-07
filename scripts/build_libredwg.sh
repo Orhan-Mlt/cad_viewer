@@ -24,12 +24,16 @@ if [ "$TARGET" = "android" ]; then
   export CC="$TC/${HOST}26-clang" AR="$TC/llvm-ar" RANLIB="$TC/llvm-ranlib" STRIP="$TC/llvm-strip"
   export CFLAGS="-O2 -fPIC -ffunction-sections -fdata-sections -w"
   ./configure --host="$HOST" "${OPTS[@]}"
+elif [ "$TARGET" = "wasm" ]; then
+  export CFLAGS="-O2 -w"
+  emconfigure ./configure --host=wasm32-unknown-emscripten "${OPTS[@]}"
 else
   export CFLAGS="-O2 -fPIC -w"
   ./configure "${OPTS[@]}"
 fi
-make -j"$(nproc)" -C src
-make -C src install
+MAKE=make; [ "$TARGET" = "wasm" ] && MAKE="emmake make"
+$MAKE -j"$(nproc)" -C src
+$MAKE -C src install
 mkdir -p "$PREFIX/include" && cp include/*.h "$PREFIX/include/"
 mkdir -p "$PREFIX/include/private"
 cp src/*.h "$PREFIX/include/private/"
