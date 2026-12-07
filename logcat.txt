@@ -1,0 +1,113 @@
+--------- beginning of kernel
+--------- beginning of main
+--------- beginning of system
+12-07 23:32:39.541   284   284 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-07 23:32:39.584   284   284 I AndroidRuntime: Using default boot image
+12-07 23:32:39.584   284   284 I AndroidRuntime: Leaving lock profiling enabled
+12-07 23:32:39.727   285   285 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-07 23:32:39.775   285   285 I AndroidRuntime: Using default boot image
+12-07 23:32:39.775   285   285 I AndroidRuntime: Leaving lock profiling enabled
+12-07 23:32:46.208   848   848 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-07 23:32:46.214   854   854 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-07 23:32:53.205  1629  1629 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 23:32:53.285  1629  1629 I AndroidRuntime: Using default boot image
+12-07 23:32:53.285  1629  1629 I AndroidRuntime: Leaving lock profiling enabled
+12-07 23:32:55.234  1629  1629 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-07 23:32:57.764  1629  1629 D AndroidRuntime: Shutting down VM
+12-07 23:33:12.783  4175  4175 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-07 23:33:12.790  4175  4175 I AndroidRuntime: Using default boot image
+12-07 23:33:12.790  4175  4175 I AndroidRuntime: Leaving lock profiling enabled
+12-07 23:33:13.068  4175  4175 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-07 23:33:13.681  4280  4402 I TestRunner: run started: 8 tests
+12-07 23:33:13.681  4280  4402 I TestRunner: started: t1_montajHareketlerAgacSekme(com.orhan.cadviewer.ViewerTest)
+12-07 23:33:14.255  4280  4448 I CadCore : load /data/user/0/com.orhan.cadviewer/cache/montaj_test.step -> 1 (okuma 0.19s, dönüştürme 0.04s, mesh 0.01s)
+12-07 23:33:15.071  4280  4280 I CadViewer: Yüklendi montaj_test.step: 295 ms {"nodes":14,"instances":11,"parts":3,"triangles":1452,"vertices":1532,"segments":756,"tRead":0.189000255,"tTransfer":0.039742146,"tMesh":0.0122076,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:33:15.556  4280  4402 I ViewerTest: montaj_test.step: hazır 1 ms, model 295 ms, {"nodes":14,"instances":11,"parts":3,"triangles":1452,"vertices":1532,"segments":756,"tRead":0.189000255,"tTransfer":0.039742146,"tMesh":0.0122076,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:33:21.369  4280  4402 I ViewerTest: ekran görüntüsü: 01_montaj_acildi
+12-07 23:33:21.421  4280  4402 I ViewerTest: model pikseli: 36694
+12-07 23:33:22.377  4280  4402 I ViewerTest: döndürme: geri vektör değişimi=0.40820188451304196
+12-07 23:33:23.416  4280  4402 I ViewerTest: ekran görüntüsü: 02_tek_parmak_dondurme
+12-07 23:33:24.348  4280  4402 I ViewerTest: iki parmak kaydırma: dönme=0.0 hareket=40.57802380238379
+12-07 23:33:26.774  4280  4402 I ViewerTest: ekran görüntüsü: 03_iki_parmak_kaydirma
+12-07 23:33:28.170  4280  4402 I ViewerTest: zoom: odak 448.447674452055 -> 86.517900554261
+12-07 23:33:29.427  4280  4402 I ViewerTest: ekran görüntüsü: 04_iki_parmak_zoom
+12-07 23:33:30.339  4280  4402 I ViewerTest: ekran görüntüsü: 05_sigdir
+12-07 23:33:31.241  4280  4402 I ViewerTest: ekran görüntüsü: 06_plaka_gizli
+12-07 23:33:32.232  4280  4402 I ViewerTest: ekran görüntüsü: 07_yeni_sekme_braket_grubu
+12-07 23:33:32.262  4280  4402 I ViewerTest: yeni sekmede görünen örnek: 3
+12-07 23:33:33.195  4280  4402 I ViewerTest: ekran görüntüsü: 08_saydam_mod
+12-07 23:33:34.419  4280  4402 I ViewerTest: ekran görüntüsü: 085_kesit
+12-07 23:33:35.335  4280  4402 I ViewerTest: ekran görüntüsü: 086_patlatilmis
+12-07 23:33:36.192  4280  4402 I ViewerTest: ekran görüntüsü: 09_ust_gorunum
+12-07 23:33:36.194  4280  4402 I TestRunner: finished: t1_montajHareketlerAgacSekme(com.orhan.cadviewer.ViewerTest)
+12-07 23:33:36.942  4280  4402 I TestRunner: started: t2_olcumBlok(com.orhan.cadviewer.ViewerTest)
+12-07 23:33:37.489  4280  5715 I CadCore : load /data/user/0/com.orhan.cadviewer/cache/blok_delikli.step -> 1 (okuma 0.30s, dönüştürme 0.02s, mesh 0.04s)
+12-07 23:33:37.556  4280  4280 I CadViewer: Yüklendi blok_delikli.step: 358 ms {"nodes":1,"instances":1,"parts":1,"triangles":160,"vertices":170,"segments":84,"tRead":0.295644353,"tTransfer":0.021243707,"tMesh":0.036131759,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:33:37.910  4280  4402 I ViewerTest: blok_delikli.step: hazır 542 ms, model 358 ms, {"nodes":1,"instances":1,"parts":1,"triangles":160,"vertices":170,"segments":84,"tRead":0.295644353,"tTransfer":0.021243707,"tMesh":0.036131759,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:33:39.378  4280  4402 I ViewerTest: ekran görüntüsü: 10_blok
+12-07 23:33:40.811  4280  4402 I ViewerTest: köşe-köşe ölçüm: {"min":50,"p1":[-20,-15,10],"p2":[20,15,10],"dx":40,"dy":30,"dz":0}
+12-07 23:33:41.879  4280  4402 I ViewerTest: ekran görüntüsü: 11_olcum_kose_kose
+12-07 23:33:42.411  4280  4402 I ViewerTest: delik kenarı: {"part":"Blok Delikli","node":"Blok Delikli","pick":[4.999999995,5.752343907E-8,10],"kind":"edge","length":31.41592654,"curve":"circle","radius":5,"diameter":10,"center":[0,0,10],"axis":[0,0,1],"arc":360}
+12-07 23:33:43.202  4280  4402 I ViewerTest: ekran görüntüsü: 12_olcum_delik_capi
+12-07 23:33:44.545  4280  4402 I ViewerTest: yüzey-yüzey: {"min":0,"p1":[20,15,-10],"p2":[20,15,-10],"dx":0,"dy":0,"dz":0,"angle":90,"centerDist":25,"cdx":20,"cdy":15,"cdz":0,"c1":[2.664535259E-16,15,-1.387778781E-17],"c2":[20,-7.105427358E-16,-1.387778781E-17],"cperp":20,"cperpPts":[[2.664535259E-16,15,-1.387778781E-17],[20,15,-1.387778781E-17]]}
+12-07 23:33:45.354  4280  4402 I ViewerTest: ekran görüntüsü: 13_olcum_yuzey_aci
+12-07 23:33:46.448  4280  4402 I ViewerTest: silindir-düzlem: {"min":15,"p1":[5,-1.224646799E-15,10],"p2":[20,-1.776356839E-15,10],"dx":15,"dy":5.517100403E-16,"dz":0,"angle":0,"parallel":true,"perp":20,"perpPts":[[0,0,10],[20,0,10]],"centerDist":20,"cdx":20,"cdy":7.678565854E-16,"cdz":4.238159468E-16,"c1":[3.286260153E-13,5.73138496E-17,4.099381589E-16],"c2":[20,-7.105427358E-16,-1.387778781E-17],"cperp":20,"cperpPts":[[3.286260153E-13,5.73138496E-17,4.099381589E-16],[20,5.73138496E-17,4.099381589E-16]]}
+12-07 23:33:46.450  4280  4402 I ViewerTest: gösterilen çizgi: perp 20.0 Δ=20.0,0.0,0.0
+12-07 23:33:47.252  4280  4402 I ViewerTest: ekran görüntüsü: 131_dik_olcu_dx
+12-07 23:33:47.252  4280  4402 I ViewerTest: vurgulu yüzey köşe sayısı: 666
+12-07 23:33:48.042  4280  4402 I ViewerTest: ekran görüntüsü: 132_merkezden_duzleme
+12-07 23:33:48.042  4280  4402 I TestRunner: finished: t2_olcumBlok(com.orhan.cadviewer.ViewerTest)
+12-07 23:33:48.453  4280  4402 I TestRunner: started: t3_performansBuyukMontaj(com.orhan.cadviewer.ViewerTest)
+12-07 23:33:49.389  4280  5827 I CadCore : load /data/user/0/com.orhan.cadviewer/cache/buyuk_montaj.step -> 1 (okuma 0.63s, dönüştürme 0.10s, mesh 0.06s)
+12-07 23:33:49.398  4280  4280 I CadViewer: Yüklendi buyuk_montaj.step: 817 ms {"nodes":421,"instances":400,"parts":5,"triangles":483200,"vertices":378400,"segments":124800,"tRead":0.62729758,"tTransfer":0.098314012,"tMesh":0.063620045,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:33:49.817  4280  4402 I ViewerTest: buyuk_montaj.step: hazır 983 ms, model 817 ms, {"nodes":421,"instances":400,"parts":5,"triangles":483200,"vertices":378400,"segments":124800,"tRead":0.62729758,"tTransfer":0.098314012,"tMesh":0.063620045,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:33:51.325  4280  4402 I ViewerTest: ekran görüntüsü: 16_buyuk_montaj
+12-07 23:33:53.849  4280  4402 I ViewerTest: döndürme (400 parça, 483200 üçgen): 6 kare / 2524 ms = 2 fps
+12-07 23:33:54.680  4280  4402 I ViewerTest: ekran görüntüsü: 17_buyuk_montaj_dondurulmus
+12-07 23:33:56.181  4280  4402 I ViewerTest: yakınlaştırınca çizilen parça: 81 / 400
+12-07 23:33:56.181  4280  4402 I TestRunner: finished: t3_performansBuyukMontaj(com.orhan.cadviewer.ViewerTest)
+12-07 23:33:56.469  4280  4402 I TestRunner: started: t4_dxfCizim(com.orhan.cadviewer.ViewerTest)
+12-07 23:33:56.971  4280  5894 I CadCore : load /data/user/0/com.orhan.cadviewer/cache/cizim_test.dxf -> 1 (okuma 0.00s, dönüştürme 0.00s, mesh 0.00s)
+12-07 23:33:56.974  4280  4280 I CadViewer: Yüklendi cizim_test.dxf: 217 ms {"nodes":6,"instances":5,"parts":5,"triangles":0,"vertices":0,"segments":279,"tRead":6.10609E-4,"tTransfer":0.002475757,"tMesh":0.002814461,"is2D":true,"fromCache":false,"fit":[-10.19371514,-124.2476634,214.067998,131.6308421],"texts":3}
+12-07 23:33:57.440  4280  4402 I ViewerTest: cizim_test.dxf: hazır 429 ms, model 217 ms, {"nodes":6,"instances":5,"parts":5,"triangles":0,"vertices":0,"segments":279,"tRead":6.10609E-4,"tTransfer":0.002475757,"tMesh":0.002814461,"is2D":true,"fromCache":false,"fit":[-10.19371514,-124.2476634,214.067998,131.6308421],"texts":3}
+12-07 23:33:58.911  4280  4402 I ViewerTest: ekran görüntüsü: 20_dxf_cizim
+12-07 23:34:00.892  4280  4402 I ViewerTest: DXF daire: {"part":"DELIK","node":"DELIK","pick":[59.9999999,50.00000117,0],"kind":"edge","length":62.83185307,"curve":"circle","radius":10,"diameter":20,"center":[50,50,0],"axis":[0,0,1],"arc":360}
+12-07 23:34:01.414  4280  4402 I ViewerTest: DXF ölçüm: {"min":75,"p1":[60,50,0],"p2":[135,50,0],"dx":75,"dy":0,"dz":0,"angle":0,"centerDist":100,"cdx":100,"cdy":0,"cdz":0,"c1":[50,50,0],"c2":[150,50,0],"axisDist":100,"axisPts":[[50,50,0],[150,50,0]]}
+12-07 23:34:02.387  4280  4402 I ViewerTest: ekran görüntüsü: 21_dxf_olcum
+12-07 23:34:02.387  4280  4402 I TestRunner: finished: t4_dxfCizim(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:02.707  4280  4402 I TestRunner: started: t5_dwg(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:03.724  4280  6054 I CadCore : load /data/user/0/com.orhan.cadviewer/cache/ornek_2018.dwg -> 1 (okuma 0.01s, dönüştürme 0.03s, mesh 0.09s)
+12-07 23:34:03.725  4280  4280 I CadViewer: Yüklendi ornek_2018.dwg: 789 ms {"nodes":7,"instances":5,"parts":5,"triangles":0,"vertices":0,"segments":11803,"tRead":0.01188549,"tTransfer":0.032965974,"tMesh":0.08532562,"is2D":true,"fromCache":false,"fit":[-3024.739686,-1895.226618,9597.796571,3769.911555],"texts":14}
+12-07 23:34:03.891  4280  4402 I ViewerTest: ornek_2018.dwg: hazır 662 ms, model 789 ms, {"nodes":7,"instances":5,"parts":5,"triangles":0,"vertices":0,"segments":11803,"tRead":0.01188549,"tTransfer":0.032965974,"tMesh":0.08532562,"is2D":true,"fromCache":false,"fit":[-3024.739686,-1895.226618,9597.796571,3769.911555],"texts":14}
+12-07 23:34:05.378  4280  4402 I ViewerTest: ekran görüntüsü: 30_dwg_ornek
+12-07 23:34:05.378  4280  4402 I TestRunner: finished: t5_dwg(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:05.735  4280  4402 I TestRunner: started: t6_buyutecIleSecim(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:06.097  4280  6075 I CadCore : load /data/user/0/com.orhan.cadviewer/cache/blok_delikli.step -> 1 (okuma 0.01s, dönüştürme 0.15s, mesh 0.10s)
+12-07 23:34:06.126  4280  4280 I CadViewer: Yüklendi blok_delikli.step: 259 ms {"nodes":1,"instances":1,"parts":1,"triangles":160,"vertices":170,"segments":84,"tRead":0.014628886,"tTransfer":0.146960337,"tMesh":0.096872316,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:06.735  4280  4402 I ViewerTest: blok_delikli.step: hazır 591 ms, model 259 ms, {"nodes":1,"instances":1,"parts":1,"triangles":160,"vertices":170,"segments":84,"tRead":0.014628886,"tTransfer":0.146960337,"tMesh":0.096872316,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:10.811  4280  4402 I ViewerTest: ekran görüntüsü: 14_buyutec
+12-07 23:34:10.932  4280  4402 I ViewerTest: büyüteç seçimi: {"part":"Blok Delikli","node":"Blok Delikli","pick":[20,15,10],"kind":"vertex","point":[20,15,10]}
+12-07 23:34:11.691  4280  4402 I ViewerTest: ekran görüntüsü: 15_buyutec_secildi
+12-07 23:34:11.691  4280  4402 I TestRunner: finished: t6_buyutecIleSecim(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:12.123  4280  4402 I TestRunner: started: t7_onbellek(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:12.954  4280  6106 I CadCore : load /data/user/0/com.orhan.cadviewer/cache/buyuk_montaj.step -> 1 (okuma 0.35s, dönüştürme 0.15s, mesh 0.10s)
+12-07 23:34:12.963  4280  6106 I CadViewer: önbellek kaydı: true 1 ms 0 MB
+12-07 23:34:12.964  4280  4280 I CadViewer: Yüklendi buyuk_montaj.step: 804 ms {"nodes":421,"instances":400,"parts":5,"triangles":483200,"vertices":378400,"segments":124800,"tRead":0.34524553,"tTransfer":0.147332844,"tMesh":0.098558436,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:13.341  4280  4402 I ViewerTest: buyuk_montaj.step: hazır 698 ms, model 804 ms, {"nodes":421,"instances":400,"parts":5,"triangles":483200,"vertices":378400,"segments":124800,"tRead":0.34524553,"tTransfer":0.147332844,"tMesh":0.098558436,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:14.467  4280  4280 I CadViewer: Yüklendi buyuk_montaj.step: 45 ms {"nodes":421,"instances":400,"parts":5,"triangles":483200,"vertices":378400,"segments":124800,"tRead":0.01659255,"tTransfer":0,"tMesh":0,"is2D":false,"fromCache":true,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:15.093  4280  4402 I ViewerTest: buyuk_montaj.step: hazır 578 ms, model 45 ms, {"nodes":421,"instances":400,"parts":5,"triangles":483200,"vertices":378400,"segments":124800,"tRead":0.01659255,"tTransfer":0,"tMesh":0,"is2D":false,"fromCache":true,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:15.794  4280  4402 I ViewerTest: önbellekten: {"nodes":421,"instances":400,"parts":5,"triangles":483200,"vertices":378400,"segments":124800,"tRead":0.01659255,"tTransfer":0,"tMesh":0,"is2D":false,"fromCache":true,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:16.588  4280  4402 I ViewerTest: ekran görüntüsü: 40_onbellekten_acildi
+12-07 23:34:16.588  4280  4402 I TestRunner: finished: t7_onbellek(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:17.042  4280  4402 I TestRunner: started: t8_icerikBaglantisiylaAcma(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:17.490  4280  6148 I CadCore : load /data/user/0/com.orhan.cadviewer/cache/gecici_model.step -> 1 (okuma 0.03s, dönüştürme 0.09s, mesh 0.06s)
+12-07 23:34:17.491  4280  6148 I CadViewer: önbellek kaydı: true 1 ms 0 MB
+12-07 23:34:17.527  4280  4280 I CadViewer: Yüklendi whatsapp_test_1796686457046.step: 220 ms {"nodes":14,"instances":11,"parts":3,"triangles":1452,"vertices":1532,"segments":756,"tRead":0.031543525,"tTransfer":0.09476695,"tMesh":0.06354336,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:17.990  4280  4402 I ViewerTest: content:// ile açıldı: whatsapp_test_1796686457046.step {"nodes":14,"instances":11,"parts":3,"triangles":1452,"vertices":1532,"segments":756,"tRead":0.031543525,"tTransfer":0.09476695,"tMesh":0.06354336,"is2D":false,"fromCache":false,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:18.812  4280  4402 I ViewerTest: ekran görüntüsü: 50_icerik_baglantisi
+12-07 23:34:19.118  4280  4280 I CadViewer: son açılan: whatsapp_test_1796686457046.step okunabilir=false önbellek=true aynı=true
+12-07 23:34:19.127  4280  4280 I CadViewer: Yüklendi whatsapp_test_1796686457046.step: 1 ms {"nodes":14,"instances":11,"parts":3,"triangles":1452,"vertices":1532,"segments":756,"tRead":3.61869E-4,"tTransfer":0,"tMesh":0,"is2D":false,"fromCache":true,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:19.619  4280  4402 I ViewerTest: son açılanlardan önbellekle açıldı: {"nodes":14,"instances":11,"parts":3,"triangles":1452,"vertices":1532,"segments":756,"tRead":3.61869E-4,"tTransfer":0,"tMesh":0,"is2D":false,"fromCache":true,"fit":[0,0,0,0],"texts":0}
+12-07 23:34:19.621  4280  4402 I TestRunner: finished: t8_icerikBaglantisiylaAcma(com.orhan.cadviewer.ViewerTest)
+12-07 23:34:20.106  4280  4402 I TestRunner: run finished: 8 tests, 0 failed, 0 ignored
+12-07 23:34:20.256  4175  4175 I AndroidRuntime: VM exiting with result code 0.
