@@ -19,13 +19,13 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../core" "${CMAKE_BINARY_DIR}/c
 
 add_executable(cadweb bindings.cpp)
 set_target_properties(cadweb PROPERTIES OUTPUT_NAME cadcore)
-target_compile_options(cadweb PRIVATE -O2 -fexceptions)
+target_compile_options(cadweb PRIVATE -O2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm)
 target_link_libraries(cadweb PRIVATE cadcore)
 cadcore_link_occt(cadweb)
 target_link_options(cadweb PRIVATE
-  -O2 -fexceptions
+  -O2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm
   -sMODULARIZE=1 -sEXPORT_NAME=CadCore -sENVIRONMENT=worker
   -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=4GB
-  -sSTACK_SIZE=8MB -sWASM_BIGINT=1 -sDISABLE_EXCEPTION_CATCHING=0
+  -sSTACK_SIZE=8MB -sWASM_BIGINT=1
   "-sEXPORTED_FUNCTIONS=['_malloc','_free']"
   "-sEXPORTED_RUNTIME_METHODS=['FS','UTF8ToString','stringToUTF8','lengthBytesUTF8','HEAPU8','HEAPF32','HEAPF64','HEAP32']")
