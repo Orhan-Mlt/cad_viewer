@@ -614,16 +614,16 @@ bool Document::buildMeshes() {
   };
 
 #ifdef __EMSCRIPTEN__
+  // WebAssembly: tek iş parçacığı
   for (int i = 0; i < np; ++i) { meshOne(i, false); if (progressHook) progressHook(2, progress_); }
-  if (false) {
 #else
   unsigned hw = std::max(1u, std::thread::hardware_concurrency());
   if (np >= (int)hw) {
-#endif
     OSD_Parallel::For(0, np, [&](int i) { meshOne(i, false); });
   } else {
     for (int i = 0; i < np; ++i) meshOne(i, true);
   }
+#endif
   if (cancel_) {
     error_ = "İptal edildi";
     phase_ = -1;

@@ -36,9 +36,10 @@ const cdp = await ctx.newCDPSession(page);
 async function shot(name) { await page.waitForTimeout(400); await page.screenshot({ path: path.join(shots, name + '.png') }); log(`  ekran görüntüsü: ${name}`); }
 async function canvasBox() { return page.evaluate(() => { const r = document.getElementById('gl').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }); }
 async function openFile(name) {
+  await page.evaluate(() => { if (window.app) window.app.model = null; });
   await page.setInputFiles('#file', path.join(testdata, name));
   const t0 = Date.now();
-  await page.waitForFunction(() => window.app && window.app.isReady() && document.getElementById('loading').hidden, null, { timeout: 120000 });
+  await page.waitForFunction((n) => window.app && app.model && app.model.fileName === n && app.isReady() && document.getElementById('loading').hidden, name, { timeout: 120000 });
   const st = await page.evaluate(() => app.model.stats);
   log(`${name}: ${Date.now() - t0} ms ${JSON.stringify(st).slice(0, 160)}`);
   await page.waitForTimeout(300);
