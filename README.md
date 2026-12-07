@@ -2,7 +2,13 @@
 
 Telefonda **STEP** (parça ve montaj), **DXF** ve **DWG** dosyalarını açıp inceleyen, ölçü alan kişisel uygulama.
 
-## Kurulum
+## Web sürümü (iPhone, Android, bilgisayar)
+**https://cad-goruntuleyici.pages.dev** — kurulum gerekmez, Android uygulamasıyla aynı özellikler.
+- iPhone: Safari'de açın → Paylaş → **Ana Ekrana Ekle** (uygulama gibi açılır, son açılanlar kalıcı olur).
+- WhatsApp'tan gelen dosyalar iPhone'da önce "Dosyalar'a Kaydet" ile kaydedilip 📂 ile açılır.
+- Dosyalar sunucuya gönderilmez, cihazda işlenir.
+
+## Android kurulum
 1. Telefondan **[Releases](../../releases/latest)** sayfasını açın.
 2. `CadGoruntuleyici.apk` dosyasını indirip açın.
 3. Android "bilinmeyen kaynaklardan yükleme" izni isterse, tarayıcınıza bu izni bir kez verin.

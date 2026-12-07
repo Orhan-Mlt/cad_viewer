@@ -45,3 +45,9 @@ Bu dosya, geliştirme oturumları arasında nerede kaldığımızı tutar. Yeni 
 - Dokunma hassasiyeti (piksel toleransı 14dp), döndürme hızı (0.4°/dp)
 - Kesit yüzeyinin doldurulması (şu an kesitte iç yüzler kırmızımsı görünür)
 - Ölçüm sonuçlarını dışa aktarma (metin/CSV)
+
+## Web sürümü (2026-12-08)
+- `web/`: WebGL2 arayüz (Android'in birebir karşılığı), `web/native/bindings.cpp` + Emscripten 3.1.74 ile çekirdek WebAssembly'ye derleniyor.
+- `.github/workflows/web.yml`: OCCT/LibreDWG wasm (önbellekli) → derleme → Playwright testleri (`web/tests/run.mjs`, iPhone boyutu, dokunma olayları) → `ci-web` dalı → Cloudflare Pages (`cad-goruntuleyici.pages.dev`).
+- Önemli: OCCT wasm `-fwasm-exceptions -UOCC_CONVERT_SIGNALS` ile derlenmeli (LLVM setjmp+EH hatası "br_table label arity"); bağlama `-sSUPPORT_LONGJMP=wasm -sWASM_BIGINT=1`.
+- Önbellek ve son açılanlar IndexedDB'de; Android'de ana ekrana eklenince paylaşım hedefi (share_target).
