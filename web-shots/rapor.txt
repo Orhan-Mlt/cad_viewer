@@ -1,0 +1,45 @@
+  ekran görüntüsü: w00_baslangic
+Test 1: montaj ve hareketler
+montaj_test.step: 367 ms {"nodes":14,"instances":11,"parts":3,"triangles":1452,"vertices":1532,"segments":756,"tRead":0.0742,"tTransfer":0.1026,"tMesh":0.0322,"is2D":false,"fromCache":f
+  ekran görüntüsü: w01_montaj
+  [OK] tek parmak döndürür
+  ekran görüntüsü: w02_dondurme
+  [OK] iki parmak kaydırırken dönmez
+  [OK] iki parmak kaydırır
+  [OK] sıkıştırma yakınlaştırır — 467.6 -> 90.8
+  [OK] yeni sekme — {"n":2,"vis":3}
+  ekran görüntüsü: w03_yeni_sekme
+  ekran görüntüsü: w04_saydam
+  ekran görüntüsü: w05_kesit
+  ekran görüntüsü: w06_patlatma
+  ekran görüntüsü: w07_agac
+Test 2: ölçüm
+blok_delikli.step: 33 ms {"nodes":1,"instances":1,"parts":1,"triangles":160,"vertices":170,"segments":84,"tRead":0.0025,"tTransfer":0.0054,"tMesh":0.0031,"is2D":false,"fromCache":false,
+  [OK] köşe-köşe 50 mm — [50,40,30,0]
+  ekran görüntüsü: w10_kose_kose
+  [OK] delik çapı Ø10 — 10
+  ekran görüntüsü: w11_delik_capi
+  [OK] silindir-düzlem dik 20 — [20,20,20]
+  [OK] dik çizgi ΔX=20 ve yüzeyler vurgulu — ["perp",20,20,0,0,true]
+  ekran görüntüsü: w12_dik_olcu_dx
+Test 3: büyüteç
+  ekran görüntüsü: w13_buyutec
+  [OK] büyüteçle köşe seçildi (20,15,10) — [20,15,10]
+Test 4: DXF / DWG
+cizim_test.dxf: 52 ms {"nodes":6,"instances":5,"parts":5,"triangles":0,"vertices":0,"segments":279,"tRead":0.0039,"tTransfer":0.0054,"tMesh":0.0042,"is2D":true,"fromCache":false,"fit
+  ekran görüntüsü: w20_dxf
+  [OK] 2D tek parmak kaydırır, döndürmez
+  [OK] DXF daire Ø20
+ornek_2018.dwg: 295 ms {"nodes":7,"instances":5,"parts":5,"triangles":0,"vertices":0,"segments":11803,"tRead":0.0168,"tTransfer":0.0342,"tMesh":0.0457,"is2D":true,"fromCache":false,"f
+  [OK] DWG açıldı — 11803
+  ekran görüntüsü: w21_dwg
+Test 5: büyük montaj, önbellek, son açılanlar
+buyuk_montaj.step: 327 ms {"nodes":421,"instances":400,"parts":5,"triangles":483200,"vertices":378400,"segments":124800,"tRead":0.0435,"tTransfer":0.144,"tMesh":0.114,"is2D":false,"fromC
+  [OK] 400 parça
+  ekran görüntüsü: w30_buyuk_montaj
+  döndürme: 38 kare / 10454 ms (yazılımsal GPU)
+  ekran görüntüsü: w31_son_acilanlar
+  [OK] son açılanlar listesi — • buyuk_montaj.step07.12.2026 23:28:07 · 0.6 MB | • ornek_2018.dwg07.12.2026 23:28:06 · 0.1 MB | • cizim_test.dxf07.12.2
+  [OK] son açılanlardan önbellekle açıldı — 31 ms
+  ekran görüntüsü: w32_onbellekten
+BAŞARILI
